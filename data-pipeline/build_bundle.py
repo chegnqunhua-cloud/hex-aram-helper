@@ -601,12 +601,29 @@ def build_all(cache_dir: Path = CACHE_DIR, dist_dir: Path = DIST_DIR) -> dict[st
             mode_tag, supported = _classify_queue(qid_int, qname, group)
             queues_out[str(qid)] = {"n": qname, "m": mode_tag, "s": supported}
 
+    # 数据截止时间：只认上游 meta.json 自报的 `snapshot_at`（这批统计"到哪天为止"的唯一权威值），
+    # 缺失时退到 window.end_exclusive，再缺才退回构建戳（即旧行为）。
+    #
+    # 为什么不能直接用 generated_at：那是源缓存文件的 mtime，本地重建时幂等，但 CI 每次
+    # checkout 都是空缓存、全部重新下载，mtime 恒等于当天 → 客户端算出的"N 天前"永远接近 0，
+    # OverviewPage 的 7 天金色 / 14 天红色陈旧告警一条都不会触发。16.23 这份包就是实例：
+    # generated_at 2026-12-07 说"3 天前"，而 meta.snapshot_at 2026-12-01 才是"9 天前"的真相。
+    bundle_generated_at = _data_stamp(cache_dir)
+    data_cutoff_iso = (
+        str(ah_meta.get("snapshot_at") or "").strip()
+        or str((ah_meta.get("window") or {}).get("end_exclusive") or "").strip()
+        or bundle_generated_at
+    )
+
     bundle = {
         "schema_version": 1,
         "patch": curr_patch,
         "prior_patch": prior_patch,
         "dd_version": curr_dd_ver,
-        "generated_at": _data_stamp(cache_dir),
+        "generated_at": bundle_generated_at,
+        # 完整 ISO（带时区）而不是 YYYY-MM-DD：客户端按 Date.parse 算天数，
+        # 纯日期会被当成 UTC 零点，硬生生多算大半天（8.9 天会显示成 9 天）。
+        "data_cutoff": data_cutoff_iso,
         "fdr_confirmed_mutations": sum(1 for v in fdr_status.values() if v == "confirmed"),
         "augments": augments_out,
         "heroes": heroes_out,
@@ -723,7 +740,8 @@ def build_all(cache_dir: Path = CACHE_DIR, dist_dir: Path = DIST_DIR) -> dict[st
     min_client_ver = os.environ.get("HEX_MIN_CLIENT_VERSION", "0.1.0").strip() or "0.1.0"
     latest_client_ver = os.environ.get("HEX_LATEST_CLIENT_VERSION", "0.1.0").strip() or "0.1.0"
     client_dl_url = os.environ.get("HEX_CLIENT_DOWNLOAD_URL", "").strip()
-    data_cutoff = os.environ.get("HEX_DATA_CUTOFF", "").strip() or bundle["generated_at"][:10]
+    # manifest 里保留日期形态（设置页那句"截止 YYYY-MM-DD"直接用），完整 ISO 留在 bundle 里
+    data_cutoff = os.environ.get("HEX_DATA_CUTOFF", "").strip() or bundle["data_cutoff"][:10]
 
     manifest = {
         "schema_version": 1,

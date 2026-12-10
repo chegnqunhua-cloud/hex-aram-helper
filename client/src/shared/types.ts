@@ -88,6 +88,12 @@ export interface BundleData {
   prior_patch: string | null
   dd_version: string
   generated_at: string
+  /**
+   * 数据截止时间（ISO，带时区）：这批统计"打到哪天为止"，来自上游 meta.json 的 snapshot_at。
+   * 与 `generated_at`（产物构建时刻）不是一回事——CI 每次空缓存重下，generated_at 恒为当天，
+   * 拿它算"N 天前"会让陈旧告警永远不亮。旧包没有这个字段，读取时回落到 generated_at。
+   */
+  data_cutoff?: string
   fdr_confirmed_mutations: number
   augments: Record<string, BundleAugment>
   heroes: Record<string, BundleHero>

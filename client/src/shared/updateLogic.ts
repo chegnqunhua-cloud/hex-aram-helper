@@ -182,3 +182,63 @@ export function evaluateUpdatePlan(input: UpdatePlanInput): UpdateDecision {
     remoteRulesApplicable
   }
 }
+
+/** 数据年龄提示阈值：一周提醒、两周告警（一个常规补丁周期约 14 天） */
+export const DATA_AGE_WARN_DAYS = 7
+export const DATA_AGE_ALERT_DAYS = 14
+
+/**
+ * 数据截止时间的取值优先级：bundle 的完整 ISO（上游 snapshot_at，最准）
+ * → manifest 的日期（老包只有这个）→ bundle.generated_at 的日期（构建戳，纯兜底）。
+ *
+ * 单独抽出来是因为旧包的 bundle.data_cutoff 是 undefined，直接读会让诊断里整条消失。
+ */
+export function pickDataCutoff(
+  bundleCutoff: string | null | undefined,
+  manifestCutoff: string | null | undefined,
+  bundleGeneratedAt: string | null | undefined
+): string | undefined {
+  const fromBundle = (bundleCutoff ?? '').trim()
+  if (fromBundle) return fromBundle
+  const fromManifest = (manifestCutoff ?? '').trim()
+  if (fromManifest) return fromManifest
+  const generated = (bundleGeneratedAt ?? '').trim()
+  return generated ? generated.slice(0, 10) : undefined
+}
+
+export interface DataAgeInfo {
+  /** 距数据截止的整天数（向下取整，最小 1） */
+  days: number
+  tone: '' | 'gold' | 'red'
+  dot: 'ok' | 'warn'
+  text: string
+}
+
+/**
+ * 把数据截止时间折算成"N 天前"与告警色。
+ *
+ * 入参必须是**数据截止时间**（bundle.data_cutoff，来自上游 meta.snapshot_at），
+ * 不能是 generated_at：后者是产物构建戳，CI 每次空缓存重下所以恒为当天，
+ * 用它算出来的天数永远接近 0，7 天/14 天两档永远不会触发（等于没有告警）。
+ *
+ * 纯函数并显式收 now，是为了让回归用例能钉死某个"现在"，否则用例会随日期自己变红。
+ */
+export function describeDataAge(
+  iso: string | undefined | null,
+  patchLabel: string,
+  now: number = Date.now()
+): DataAgeInfo | null {
+  if (!iso) return null
+  const t = Date.parse(iso)
+  if (!Number.isFinite(t)) return null
+  const days = Math.floor((now - t) / 86_400_000)
+  // 未来时间（时钟回拨/数据包时间超前）不报警，宁可不显示也别误导
+  if (days <= 0) return null
+  return {
+    days,
+    text: `数据 ${days} 天前（${patchLabel || '-'}）`,
+    tone: days >= DATA_AGE_ALERT_DAYS ? 'red' : days >= DATA_AGE_WARN_DAYS ? 'gold' : '',
+    dot: days >= DATA_AGE_WARN_DAYS ? 'warn' : 'ok'
+  }
+}
+

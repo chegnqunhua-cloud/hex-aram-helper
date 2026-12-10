@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import { championIconUrl, championSplashUrl } from '../../../shared/assetUrls'
+import { describeDataAge } from '../../../shared/updateLogic'
 import type {
   AppDiagnostics,
   CatalogHeroRow,
@@ -18,20 +19,16 @@ const props = defineProps<{
   brokenImgs: Record<string, boolean>
 }>()
 
-/** 数据新鲜度：用 bundle.generated_at（= 源数据 mtime，不是构建时间）算天数 */
-const staleness = computed(() => {
-  const iso = props.diag?.bundleGeneratedAt
-  if (!iso) return null
-  const t = Date.parse(iso)
-  if (!Number.isFinite(t)) return null
-  const days = Math.floor((Date.now() - t) / 86_400_000)
-  if (days <= 0) return null
-  return {
-    text: `数据 ${days} 天前（${props.diag?.bundlePatch ?? '-'}）`,
-    tone: days >= 14 ? 'red' : days >= 7 ? 'gold' : '',
-    dot: days >= 7 ? 'warn' : 'ok'
-  }
-})
+/**
+ * 数据新鲜度：用 dataCutoff（= 上游 meta.snapshot_at 的数据截止时间）算天数。
+ *
+ * 以前用 bundleGeneratedAt，那是产物构建戳：CI 每次空缓存重下，mtime 恒为当天，
+ * 于是"数据 N 天前"永远显示 0–1 天，7 天金色 / 14 天红色两档从来没亮过。
+ */
+const staleness = computed(() =>
+  describeDataAge(props.diag?.dataCutoff, props.diag?.bundlePatch ?? '-')
+)
+
 
 /** 推荐命中率：必须先有"真的做了选择"的轮次，否则不显示百分比 */
 const recStats = computed(() => props.history?.summary?.recommendation ?? null)

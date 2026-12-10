@@ -3,7 +3,7 @@ import { existsSync, readFileSync } from 'fs'
 import { join } from 'path'
 import { app } from 'electron'
 import type { BundleData, ItemRules, ManifestData } from '../shared/types'
-import { comparePatch, compareSemver } from '../shared/updateLogic'
+import { comparePatch, compareSemver, pickDataCutoff } from '../shared/updateLogic'
 import { logWarn } from './logger'
 
 export interface LoadedSnapshot {
@@ -114,7 +114,9 @@ export function loadSnapshotFromDir(snapshotDir: string, snapshotSource: 'hot_ca
     bundleSha256: actualBundleSha,
     aliasesSha256: actualAliasesSha,
     rulesSha256,
-    dataCutoff: manifest.data_cutoff ?? bundle.generated_at?.slice(0, 10),
+    // 数据截止优先级：bundle 里的完整 ISO（上游 snapshot_at，最准）→ manifest 的日期（老包）
+    // → bundle.generated_at（构建戳，仅兜底）。旧包没有 bundle.data_cutoff，不能直接读空。
+    dataCutoff: pickDataCutoff(bundle.data_cutoff, manifest.data_cutoff, bundle.generated_at),
     rulesState,
     rulesVersion
   }

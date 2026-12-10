@@ -302,7 +302,7 @@ function submitAiForm(): void {
             <span>数据包版本</span>
             <span class="st-kv-right">
               <strong>Patch {{ diag?.bundlePatch || '—' }}</strong>
-              <span v-if="diag?.dataCutoff" class="st-hint">截止 {{ diag.dataCutoff }}</span>
+              <span v-if="diag?.dataCutoff" class="st-hint">截止 {{ diag?.dataCutoff?.slice(0, 10) }}</span>
               <span class="ed-tag" :class="diag?.snapshotSource === 'hot_cache' ? 'pine' : 'muted'">
                 {{ diag?.snapshotSource === 'hot_cache' ? '热更新缓存' : '随包内置' }}
               </span>

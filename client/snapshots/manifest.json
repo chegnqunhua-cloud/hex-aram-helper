@@ -2,6 +2,8 @@
   "schema_version": 1,
   "min_client_version": "0.1.0",
   "latest_client_version": "0.1.0",
+  "generated_at": "2026-12-07T15:36:18Z",
+  "data_cutoff": "2026-12-01",
   "default_patch": "16.23",
   "aliases": {
     "file": "aliases.json",
@@ -11,8 +13,8 @@
   "patches": {
     "16.23": {
       "bundle": "bundle_16.23.json",
-      "sha256": "b6e3d743a0bbc7e25ff229ff1f48b5345640179f957b881a6903f2abbef45397",
-      "bytes": 865457,
+      "sha256": "07dfb8bd829f90efdb9aed0d58508942614d6418f31d43490f6122e85d3b2cd8",
+      "bytes": 865499,
       "bands": "bands_16.23.json",
       "bands_sha256": "6147e2ae8e75958bd79eb2741744609289f88542e9b3ecc2eeb03a07ce27724f",
       "bands_bytes": 1361152
