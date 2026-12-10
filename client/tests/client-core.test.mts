@@ -2297,3 +2297,32 @@ test('沉底只影响排序：命中 demote 的装备不挂 failed，但会让�
   const pick = pickCoreBuild(both, PURE_MARKSMAN, [], ['1205'])
   assert.equal(pick.chosenEntry?.ids[0], cleanId, '同为合规套时，沉底那套应让位')
 })
+
+test('不跟转：转魔法只换穿透，攻击力/暴击装照常放行，纯法强装仍判定位不符', () => {
+  const { bundle } = loadRealBundle()
+  // 机制前提（已与产品确认）：「物理转魔法」换的是伤害类型，不是数值来源。
+  // 所以攻击力与暴击仍然有效，只有护甲穿透归零；也不能整体翻成法系流派。
+  // 这条断言存在的意义是防止以后有人看到"选了转魔法推荐却没变"就当 bug 改成整体翻转。
+  const crit = withCoreBuild(bundle, PURE_MARKSMAN, ['3031', '3095']) // 无尽 + 岚切，均无 arpen
+  const critEntry = pickCoreBuild(crit, PURE_MARKSMAN, [], ['1205']).coreEntries[0]
+  assert.equal(critEntry.strictOk, true, '不含穿透的暴击装不该被转魔法连带禁掉')
+  assert.equal(
+    critEntry.gateList.some((g) => g.id === 'augment'),
+    false,
+    '它们不在归零名单里，不该挂 augment 门'
+  )
+  assert.equal(
+    critEntry.gateList.find((g) => g.id === 'school')?.status,
+    'passed',
+    '流派仍是物理位，不能整体翻转'
+  )
+
+  // 反向锁：纯法强装（无 mpen）不会因为"伤害转魔法"就变成适配装
+  const pureAp = withCoreBuild(bundle, PURE_MARKSMAN, ['3089']) // 灭世者的死亡之帽
+  const apEntry = pickCoreBuild(pureAp, PURE_MARKSMAN, [], ['1205']).coreEntries[0]
+  assert.equal(
+    apEntry.gateList.find((g) => g.id === 'school')?.status,
+    'failed',
+    '不跟转：只有带法穿的装被放行，纯法强装仍与物理位不符'
+  )
+})
