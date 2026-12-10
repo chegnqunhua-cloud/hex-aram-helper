@@ -80,6 +80,12 @@ const DEFAULT_UPDATE_MANIFEST_URL =
 let uiTheme: 'light' | 'dark' = 'light'
 let updateManifestUrl = process.env.HEX_UPDATE_MANIFEST_URL?.trim() || DEFAULT_UPDATE_MANIFEST_URL
 let lastUpdateCheck: UpdateCheckResult | null = null
+/** 上次启动自动热更检查的时间戳（ms）；0 表示本机还没自动检查过 */
+let lastAutoUpdateCheckAt = 0
+/** 自动检查的最小间隔：同一天反复开关客户端不必每次都打远端 */
+const AUTO_UPDATE_CHECK_INTERVAL_MS = 6 * 60 * 60 * 1000
+/** 等 OCR sidecar 与首轮轮询起来之后再检查，避免和启动抢网络/抢快照重载 */
+const AUTO_UPDATE_CHECK_DELAY_MS = 8000
 let aiConfig: AiCoachConfig = {
   apiBaseUrl: 'https://api.deepseek.com/v1',
   apiKey: '',
@@ -527,6 +533,7 @@ function loadUserSettings(): void {
       overlayScale?: unknown
       uiTheme?: unknown
       updateManifestUrl?: unknown
+      lastAutoUpdateCheckAt?: unknown
       aiConfig?: Partial<AiCoachConfig>
     }
     const sc = Number(data.hudScale)
@@ -547,6 +554,10 @@ function loadUserSettings(): void {
     if (!process.env.HEX_UPDATE_MANIFEST_URL?.trim() && typeof data.updateManifestUrl === 'string') {
       updateManifestUrl = data.updateManifestUrl.trim()
     }
+    const lastCheck = Number(data.lastAutoUpdateCheckAt)
+    if (Number.isFinite(lastCheck) && lastCheck > 0 && lastCheck <= Date.now()) {
+      lastAutoUpdateCheckAt = lastCheck
+    }
     if (data.aiConfig && typeof data.aiConfig === 'object') {
       aiConfig = {
         apiBaseUrl: typeof data.aiConfig.apiBaseUrl === 'string' && data.aiConfig.apiBaseUrl.trim() ? data.aiConfig.apiBaseUrl.trim() : aiConfig.apiBaseUrl,
@@ -565,7 +576,11 @@ function saveUserSettings(): void {
     mkdirSync(dirname(p), { recursive: true })
     writeFileSync(
       p,
-      JSON.stringify({ hudScale: currentHudScale, overlayOpacity, overlayScale, uiTheme, updateManifestUrl, aiConfig }, null, 2),
+      JSON.stringify(
+        { hudScale: currentHudScale, overlayOpacity, overlayScale, uiTheme, updateManifestUrl, lastAutoUpdateCheckAt, aiConfig },
+        null,
+        2
+      ),
       'utf-8'
     )
   } catch {
@@ -1410,6 +1425,100 @@ async function runPollTick(): Promise<void> {
   }
 }
 
+/**
+ * 检查并应用数据包热更（手动按钮与启动自动检查共用这一条路径）。
+ *
+ * 抽成独立函数而不是留在 ipc 回调里，是为了让启动时的静默检查走完全相同的
+ * 校验 / 原子写 / 快照热重载流程——两条路径分叉过一次就会有一边悄悄漏掉 sha 校验。
+ */
+async function runUpdateCheck(overrideUrl?: string): Promise<UpdateCheckResult> {
+  const targetUrl = (typeof overrideUrl === 'string' ? overrideUrl : updateManifestUrl).trim()
+  const res = await checkAndApplyUpdates({
+    manifestUrl: targetUrl,
+    cacheDir: getHotCacheDir(),
+    currentClientVersion: app.getVersion(),
+    currentBundlePatch: snapshot.bundle.patch,
+    currentBundleSha256: snapshot.bundleSha256,
+    currentAliasesSha256: snapshot.aliasesSha256,
+    currentRulesSha256: snapshot.rulesSha256
+  })
+  lastUpdateCheck = res
+  logInfo('updater', 'Checked updates', {
+    status: res.status,
+    ok: res.ok,
+    dataUpdated: res.dataUpdated,
+    clientUpdateAvailable: res.clientUpdateAvailable,
+    remotePatch: res.remotePatch
+  })
+  if (res.dataUpdated) {
+    try {
+      const nextSnap = loadSnapshotFromDir(getHotCacheDir(), 'hot_cache')
+      await reloadActiveSnapshot(nextSnap)
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : String(err)
+      logWarn('updater', 'Failed to hot-reload downloaded snapshot; keeping active snapshot', { error: msg })
+      const failedRes: UpdateCheckResult = {
+        ...res,
+        ok: false,
+        status: 'error',
+        dataUpdated: false,
+        message: `热更新包写入后重载失败（仍使用当前数据包）：${msg}`
+      }
+      lastUpdateCheck = failedRes
+      if (cachedDiagnostics) {
+        cachedDiagnostics = { ...cachedDiagnostics, lastUpdateCheck: failedRes }
+        winMgr.mainWindow?.webContents.send('diag:update', cachedDiagnostics)
+      }
+      return failedRes
+    }
+  } else if (cachedDiagnostics) {
+    cachedDiagnostics = { ...cachedDiagnostics, lastUpdateCheck: res }
+    winMgr.mainWindow?.webContents.send('diag:update', cachedDiagnostics)
+  }
+  return res
+}
+
+/** 启动后静默检查一次数据包热更：失败只写日志，不弹窗、不打断开局 */
+function scheduleAutoUpdateCheck(): void {
+  if (!updateManifestUrl.trim()) {
+    logInfo('updater', 'Auto update check skipped: manifest url not configured')
+    return
+  }
+  const since = Date.now() - lastAutoUpdateCheckAt
+  if (lastAutoUpdateCheckAt > 0 && since < AUTO_UPDATE_CHECK_INTERVAL_MS) {
+    logInfo('updater', 'Auto update check skipped: checked recently', {
+      hoursAgo: Math.round(since / 3_600_000)
+    })
+    return
+  }
+  setTimeout(() => {
+    // 命中更新会热重载快照并重启识别进程；正在局内时宁可不更新，也别在团战里换数据。
+    // 此时不记时间戳，下一局/下次启动会立刻补上。
+    if (cachedDiagnostics?.live.state === 'in_kiwi') {
+      logInfo('updater', 'Auto update check skipped: live game in progress')
+      return
+    }
+    void runUpdateCheck(undefined)
+      .then((res) => {
+        // 只有真正拿到远端结论才记时间：断网/超时的下次启动立刻重试，不用干等 6 小时
+        if (res.status !== 'error') {
+          lastAutoUpdateCheckAt = Date.now()
+          saveUserSettings()
+        }
+        logInfo('updater', 'Auto update check finished', {
+          status: res.status,
+          ok: res.ok,
+          dataUpdated: res.dataUpdated,
+          message: res.message
+        })
+      })
+      .catch((err) => {
+        const msg = err instanceof Error ? err.message : String(err)
+        logWarn('updater', 'Auto update check threw', { error: msg })
+      })
+  }, AUTO_UPDATE_CHECK_DELAY_MS)
+}
+
 function registerIpcHandlers(): void {
   ipcMain.handle('app:get-diagnostics', () => cachedDiagnostics)
   ipcMain.handle('app:get-catalog-index', (): CatalogHeroRow[] => {
@@ -1460,50 +1569,7 @@ function registerIpcHandlers(): void {
     return { ok: true, path: dir }
   })
   ipcMain.handle('app:check-updates', async (_e, overrideUrl?: string): Promise<UpdateCheckResult> => {
-    const targetUrl = (typeof overrideUrl === 'string' ? overrideUrl : updateManifestUrl).trim()
-    const res = await checkAndApplyUpdates({
-      manifestUrl: targetUrl,
-      cacheDir: getHotCacheDir(),
-      currentClientVersion: app.getVersion(),
-      currentBundlePatch: snapshot.bundle.patch,
-      currentBundleSha256: snapshot.bundleSha256,
-      currentAliasesSha256: snapshot.aliasesSha256,
-      currentRulesSha256: snapshot.rulesSha256
-    })
-    lastUpdateCheck = res
-    logInfo('updater', 'Checked updates', {
-      status: res.status,
-      ok: res.ok,
-      dataUpdated: res.dataUpdated,
-      clientUpdateAvailable: res.clientUpdateAvailable,
-      remotePatch: res.remotePatch
-    })
-    if (res.dataUpdated) {
-      try {
-        const nextSnap = loadSnapshotFromDir(getHotCacheDir(), 'hot_cache')
-        await reloadActiveSnapshot(nextSnap)
-      } catch (err) {
-        const msg = err instanceof Error ? err.message : String(err)
-        logWarn('updater', 'Failed to hot-reload downloaded snapshot; keeping active snapshot', { error: msg })
-        const failedRes: UpdateCheckResult = {
-          ...res,
-          ok: false,
-          status: 'error',
-          dataUpdated: false,
-          message: `热更新包写入后重载失败（仍使用当前数据包）：${msg}`
-        }
-        lastUpdateCheck = failedRes
-        if (cachedDiagnostics) {
-          cachedDiagnostics = { ...cachedDiagnostics, lastUpdateCheck: failedRes }
-          winMgr.mainWindow?.webContents.send('diag:update', cachedDiagnostics)
-        }
-        return failedRes
-      }
-    } else if (cachedDiagnostics) {
-      cachedDiagnostics = { ...cachedDiagnostics, lastUpdateCheck: res }
-      winMgr.mainWindow?.webContents.send('diag:update', cachedDiagnostics)
-    }
-    return res
+    return runUpdateCheck(overrideUrl)
   })
   ipcMain.handle('app:save-update-config', (_e, cfg: { manifestUrl?: string }) => {
     const nextUrl = typeof cfg?.manifestUrl === 'string' ? cfg.manifestUrl.trim() : ''
@@ -2007,9 +2073,21 @@ if (
       })
     }
 
-    void ocrBridge.start(bundlePath, aliasesPath).then(() => {
-      refreshDiagnosticsOcr()
-    })
+    void ocrBridge
+      .start(bundlePath, aliasesPath)
+      .catch((err) => {
+        // 识别进程起不来不该连带把热更也停掉（.venv 缺失就是这种情形）
+        logWarn('ocr', 'Failed to start ocr worker', {
+          error: err instanceof Error ? err.message : String(err)
+        })
+        return false
+      })
+      .then(() => {
+        refreshDiagnosticsOcr()
+        // 热更要排在 sidecar 起来之后：命中更新会走 restartWithPaths 重载新数据包，
+        // 与启动过程抢同一个进程会多一次无意义的重启。
+        scheduleAutoUpdateCheck()
+      })
     void runPollTick()
     scheduleNextAutoOcr()
   })
