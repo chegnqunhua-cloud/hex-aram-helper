@@ -146,6 +146,11 @@ def fetch_all(force: bool = False, strict: bool = False) -> dict[str, Any]:
         "core_builds.json",
         "hero_augment_items.json",
         "hero_item_recommendations.json",
+        # 全量装备持有统计（{英雄: {装备: {games, wins, win_rate, low_sample}}}，约 3.3 MB）。
+        # 客户端当前**没有消费**它：现有推荐与流派卡都用 core_builds / hero_item_recommendations。
+        # 留着是因为下一步「按敌方阵容推装备」必须用装备口径（覆盖面比三件套大两个数量级），
+        # 而两套口径不能混比——不提前落盘，到时候又要为一次 3 MB 的下载重新对齐整包 sha。
+        "hero_item_holdings.json",
         "hero_spells.json",
         "item_metadata.json",
         "bands/casual/heroes.json",

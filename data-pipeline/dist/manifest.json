@@ -2,6 +2,8 @@
   "schema_version": 1,
   "min_client_version": "0.1.0",
   "latest_client_version": "0.1.0",
+  "generated_at": "2026-12-10T09:38:58Z",
+  "data_cutoff": "2026-12-08",
   "default_patch": "16.23",
   "aliases": {
     "file": "aliases.json",
@@ -11,16 +13,16 @@
   "patches": {
     "16.23": {
       "bundle": "bundle_16.23.json",
-      "sha256": "07dfb8bd829f90efdb9aed0d58508942614d6418f31d43490f6122e85d3b2cd8",
-      "bytes": 865499,
+      "sha256": "cdbb71694ca88b2d3f643fd6949d35cd7b9b0443aaba845aaa90e6a9a9b76ac8",
+      "bytes": 898804,
       "bands": "bands_16.23.json",
-      "bands_sha256": "6147e2ae8e75958bd79eb2741744609289f88542e9b3ecc2eeb03a07ce27724f",
-      "bands_bytes": 1361152
+      "bands_sha256": "a21aa9a407b065f5e3c36f1eba07a239a6194c0345aacbce7b151493788e9a56",
+      "bands_bytes": 1406452
     }
   },
   "item_rules": {
     "file": "item_rules.json",
-    "sha256": "5fbb8d11e5956776f5291c7dc92e099e880c19bd754e0b502b13da2be0eaa8f4",
+    "sha256": "cd85002bc74bb9ca39e1a00c491559c9c9a59bda364536d639e0df9340f432a0",
     "bytes": 10313,
     "rules_version": "16.23.3",
     "patch": "16.23"
