@@ -19,11 +19,12 @@ if str(WORKER_DIR) not in sys.path:
 
 from calibration import CalibrationStore, detect_aspect_ratio, project_rect
 from eval_regression import render_synthetic_card_frame
-from matcher import AugmentMatcher, is_noise_text
+from matcher import AugmentMatcher, MatchResult, is_noise_text
 from vision import (
     DetLocator,
     RecEngine,
     RoundStateTracker,
+    _auto_locate_and_calibrate,
     compute_anchor_stats,
     compute_cards_phash,
     hamming_distance,
@@ -119,6 +120,61 @@ class TestVisionAndCalibration(unittest.TestCase):
             bad_prof["anchor_rect"] = [0.9, 0.1, 0.25, 0.05]
             with self.assertRaises(ValueError):
                 store.upsert_profile(bad_prof)
+
+    def test_partial_4card_det_must_not_poison_3slot_profile(self) -> None:
+        """4 卡画面只认出 3 张时，不能把它当 3 卡档写盘（会把下一轮真 3 卡整轮废掉）。"""
+        # 真 3 卡中心是严格对称的 0.3081 / 0.5 / 0.6919（内置档实测值）；4 卡是 0.2275 / 0.4092 / 0.5908 / 0.7725。
+        # 取 4 卡的前三张，三个中心的中位数为 0.4092，明显偏离 0.5 —— 必须识别为"疑似 4 卡残缺"。
+        cases = {
+            "4card_first3": ([0.2275, 0.4092, 0.5908], False),
+            "4card_last3": ([0.4092, 0.5908, 0.7725], False),
+            "true_3card": ([0.3081, 0.5, 0.6919], True),
+        }
+
+        class _FakeDet:
+            def __init__(self, centers: list[float]) -> None:
+                self.centers = centers
+
+            def detect_title_boxes(self, img_rgb):  # noqa: ANN001
+                return [[round(cx - 0.065, 5), 0.383, 0.13, 0.028] for cx in self.centers]
+
+        class _FakeRec:
+            def recognize_batch(self, crops):  # noqa: ANN001
+                return [(f"假卡{i}", 0.95) for i in range(len(crops))]
+
+        class _FakeMatcher:
+            def match_title(self, raw_text: str, ocr_conf: float = 1.0):
+                return MatchResult(
+                    raw_text=raw_text,
+                    augment_id=raw_text.replace("假卡", "h"),
+                    matched_name=raw_text,
+                    mode="exact",
+                    score=100.0,
+                )
+
+        for name, (centers, should_persist) in cases.items():
+            with tempfile.TemporaryDirectory() as tmpdir:
+                cal_path = Path(tmpdir) / "calibration.json"
+                store = CalibrationStore(cal_path)
+                img = np.random.default_rng(0).integers(0, 255, (1080, 1920, 3), dtype=np.uint8)
+                saved, outcomes = _auto_locate_and_calibrate(
+                    img, "16:9", 100, store, _FakeMatcher(), _FakeRec(), _FakeDet(centers)
+                )
+                self.assertIsNotNone(saved, name)
+                self.assertEqual(len(outcomes), 3, name)
+                reloaded = CalibrationStore(cal_path)
+                persisted = [
+                    p
+                    for p in reloaded.list_profiles()
+                    if p["aspect_ratio"] == "16:9" and not p["builtin"] and p["slot_count"] == 3
+                ]
+                if should_persist:
+                    self.assertEqual(len(persisted), 1, f"{name} 真 3 卡必须写盘")
+                    got = [round(r[0] + r[2] / 2.0, 4) for r in persisted[0]["title_rects"]]
+                    self.assertEqual(got, [0.3081, 0.5, 0.6919], f"{name} 写盘中心应保持内置实测值")
+                else:
+                    self.assertEqual(persisted, [], f"{name} 残缺 4 卡绝不能覆盖 3 卡校准档")
+                    self.assertTrue(saved["builtin"], f"{name} 应回退到投影档而不是新学一份")
 
     def test_collapse_safe_round_tracker_and_phash_isolation(self) -> None:
         tracker = RoundStateTracker()

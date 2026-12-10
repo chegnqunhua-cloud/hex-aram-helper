@@ -436,6 +436,19 @@ def _auto_locate_and_calibrate(
     median_cy = float(np.median([item[0][1] + item[0][3] / 2.0 for item in best_row]))
     median_h = max(0.026, min(0.042, float(np.median([item[0][3] for item in best_row])) * 1.15))
 
+    # 4 卡画面只认出 3 张时绝不能当 3 卡档写盘：那三个中心落在 0.41/0.59 一带而不是居中 0.5，
+    # 存下去会让下一轮真正的 3 卡整轮识别失败（实测偏差 0.08~0.10，1920 宽约 155–194px），
+    # 而且这份坏档会写进 calibration.json、跨会话一直生效。
+    # 真 3 卡行的偏移是严格对称的 [-1, 0, +1]，中心中位数必然 ≈0.5，用它当判据；
+    # 判为"疑似 4 卡残缺"时与 n_found==2 同样处理：只回结果，不动校准文件。
+    if n_found == 3 and abs(float(np.median(centers_x)) - 0.5) > 0.03:
+        fallback_prof = store.get_or_project_profile(aspect, ui_scale, 3)
+        outcomes = [
+            SlotOutcome(slot_index=i, raw_text=item[1], ocr_conf=item[2], match=item[3])
+            for i, item in enumerate(best_row)
+        ]
+        return fallback_prof, outcomes
+
     if n_found in (3, 4):
         pitches = [centers_x[i + 1] - centers_x[i] for i in range(n_found - 1)]
         pitch = float(np.median(pitches)) if pitches else (0.16 if detected_slots == 4 else 0.192)
