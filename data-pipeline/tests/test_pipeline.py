@@ -14,6 +14,7 @@ ROOT = Path(__file__).resolve().parents[1]
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
+from build_bundle import select_hero_item_rows
 from fetch_sources import _match_ddragon_version
 from stats_math import (
     bayesian_prior_fuse,
@@ -133,6 +134,35 @@ class TestStatsMath(unittest.TestCase):
             fallback = _match_ddragon_version(versions, "16.99")
         self.assertEqual(fallback, "16.24.1")
         self.assertIn("WARNING: DDragon version for patch 16.99 not found", buf.getvalue())
+
+
+class TestHeroItemRows(unittest.TestCase):
+    """`hero_items` 的发布契约：最常买的那几件必须能进表，哪怕 Wilson 下界把它们排到后面。"""
+
+    def test_volume_items_survive_the_wilson_slice(self) -> None:
+        merged: dict[str, dict[str, int]] = {
+            # 大样本：下界被收敛压到 ≈0.511，排不进前 10
+            "big": {"games": 1_000_000, "wins": 512_000},
+        }
+        # 200 局的 59%：下界 ≈0.521，能把上面那件挤出去
+        for i in range(10):
+            merged[f"noise{i}"] = {"games": 200, "wins": 118}
+
+        rows = select_hero_item_rows(merged)
+        ids = [r[0] for r in rows]
+        self.assertIn("big", ids, "买得最多的那件被 Wilson 排序挤出前 10，定位判断就少一条关键证据")
+        # 纯追加：原有 10 条一条不少，大样本那件挂在最后
+        self.assertEqual(len(rows), 11)
+        self.assertEqual(ids[-1], "big")
+        self.assertEqual(len(ids), len(set(ids)), "补位不能重复收录同一件")
+
+    def test_thin_items_are_dropped(self) -> None:
+        merged = {
+            "thin": {"games": 10, "wins": 9},
+            "ok": {"games": 60, "wins": 31},
+        }
+        rows = select_hero_item_rows(merged)
+        self.assertEqual([r[0] for r in rows], ["ok"], "低于 HERO_ITEMS_MIN_GAMES 的样本不该发布")
 
 
 class TestDistArtifacts(unittest.TestCase):

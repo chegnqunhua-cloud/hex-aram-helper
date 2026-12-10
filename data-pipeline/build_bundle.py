@@ -250,6 +250,39 @@ def _build_damage_profile(
     return out
 
 
+# 每个英雄发布的常出装条数，以及「按场次额外保底」的件数
+HERO_ITEMS_LIMIT = 10
+HERO_ITEMS_BY_GAMES = 3
+HERO_ITEMS_MIN_GAMES = 50
+
+
+def select_hero_item_rows(merged: dict[str, dict[str, Any]]) -> list[list[int | str]]:
+    """把一个英雄的装备样本压成 `[[itemId, games, wins], ...]`。
+
+    先按 Wilson 下界取前 10，**再并上买得最多的 3 件**：Wilson 下界在大样本上会收敛到点估计
+    （约 0.50），反而是 200 局的 59% 能算到 0.52，于是最常买的装备被挤出前 10——而这件装恰恰是
+    客户端判定位最需要的一条（`inferArchetypeFromStats` 按场次加权）。
+
+    16.23 seq25 实测：贾克斯的黄昏与黎明（120 万局）、死亡之舞（117 万局）、三相之力（104 万局）
+    全部落榜，前十里塞着 640 / 1258 / 200 局的冷门高胜率装；结果他被判成法系位，
+    三套物理核心装全被「定位不符」拦死。按场次补是**纯追加**，不挤掉任何原有条目。
+    """
+    ranked = sorted(
+        merged.items(),
+        key=lambda kv: wilson_lower_bound(kv[1]["wins"], kv[1]["games"]) if kv[1]["games"] >= 100 else -1.0,
+        reverse=True,
+    )[:HERO_ITEMS_LIMIT]
+    by_games = sorted(merged.items(), key=lambda kv: kv[1]["games"], reverse=True)[:HERO_ITEMS_BY_GAMES]
+    ranked_ids = {iid for iid, _ in ranked}
+    ranked = ranked + [kv for kv in by_games if kv[0] not in ranked_ids]
+
+    rows: list[list[int | str]] = []
+    for iid, st in ranked:
+        if st["games"] >= HERO_ITEMS_MIN_GAMES:
+            rows.append([iid, st["games"], st["wins"]])
+    return rows
+
+
 def build_all(cache_dir: Path = CACHE_DIR, dist_dir: Path = DIST_DIR) -> dict[str, Any]:
     summary = _load_json(cache_dir / "fetch_summary.json")
     curr_patch = str(summary["curr_patch"])
@@ -500,16 +533,9 @@ def build_all(cache_dir: Path = CACHE_DIR, dist_dir: Path = DIST_DIR) -> dict[st
     for hid, imap in ah_hero_items.items():
         filtered = {iid: row for iid, row in imap.items() if iid in active_item_ids}
         merged = merge_tear_items(filtered)
-        ranked = sorted(
-            merged.items(),
-            key=lambda kv: wilson_lower_bound(kv[1]["wins"], kv[1]["games"]) if kv[1]["games"] >= 100 else -1.0,
-            reverse=True,
-        )[:10]
-        rows = []
-        for iid, st in ranked:
-            if st["games"] >= 50:
-                rows.append([iid, st["games"], st["wins"]])
-                referenced_items.add(iid)
+        rows = select_hero_item_rows(merged)
+        for iid, _games, _wins in rows:
+            referenced_items.add(str(iid))
         if rows:
             hero_items_out[hid] = rows
 
