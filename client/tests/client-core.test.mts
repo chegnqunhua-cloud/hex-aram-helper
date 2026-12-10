@@ -10,10 +10,12 @@ import { checkAndApplyUpdates } from '../src/main/dataUpdater.ts'
 import {
   comparePatch,
   compareSemver,
+  describeDataAge,
   evaluateUpdatePlan,
   isAllowedDownloadUrl,
   isAllowedUpdateUrl,
-  isSafeManifestFilename
+  isSafeManifestFilename,
+  pickDataCutoff
 } from '../src/shared/updateLogic.ts'
 import {
   classifyLiveClientError,
@@ -2046,5 +2048,71 @@ test('Updater integration: atomic hot-update via local HTTP, SHA tamper guard, a
   } finally {
     await new Promise<void>((resolveClose) => server.close(() => resolveClose()))
     rmSync(cacheDir, { recursive: true, force: true })
+  }
+})
+
+test('数据新鲜度：必须按数据截止时间算，而不是产物构建时间（16.23 实测差 6.9 天）', () => {
+  // 钉死"现在"，否则这条用例会随日期自己漂红
+  const now = Date.parse('2026-12-10T16:40:00+08:00')
+
+  // 16.23 这份包同时具备两个时间戳，它们是矛盾的：
+  //   generated_at 2026-12-07 = 源缓存下载时刻（CI 每次空缓存重下 → 恒为当天）
+  //   meta.snapshot_at 2026-12-01 = 这批统计真正打到哪天为止
+  const byBuildStamp = describeDataAge('2026-12-07T15:36:18Z', '16.23', now)
+  const byDataCutoff = describeDataAge('2026-12-01T18:00:00+08:00', '16.23', now)
+  assert.equal(byBuildStamp?.days, 2, '构建戳会把 9 天前的数据说成 2 天前')
+  assert.equal(byBuildStamp?.tone, '', '……于是 7 天金色档根本不会亮（这就是那个 bug）')
+  assert.equal(byDataCutoff?.days, 8)
+  assert.equal(byDataCutoff?.tone, 'gold')
+  assert.equal(byDataCutoff?.dot, 'warn')
+  assert.equal(byDataCutoff?.text, '数据 8 天前（16.23）')
+
+  // 分档边界：6 天不提示、7 天转金、13 天仍金、14 天转红
+  const six = describeDataAge('2026-12-04T16:40:00+08:00', '16.23', now)
+  assert.equal(six?.days, 6)
+  assert.equal(six?.tone, '', '6 天属于正常节奏，不提示')
+  assert.equal(describeDataAge('2026-12-03T16:40:00+08:00', '16.23', now)?.tone, 'gold', '满 7 天转金')
+  assert.equal(describeDataAge('2026-11-27T16:40:00+08:00', '16.23', now)?.tone, 'gold', '13 天仍是金')
+  assert.equal(describeDataAge('2026-11-26T16:40:00+08:00', '16.23', now)?.tone, 'red', '满 14 天转红')
+
+  // 脏输入与时钟回拨：不显示，别瞎报
+  assert.equal(describeDataAge('', '16.23', now), null)
+  assert.equal(describeDataAge(undefined, '16.23', now), null)
+  assert.equal(describeDataAge('not-a-date', '16.23', now), null)
+  assert.equal(describeDataAge('2026-12-20T00:00:00+08:00', '16.23', now), null, '未来时间不告警')
+})
+
+test('数据截止取值优先级：bundle 完整 ISO > manifest 日期 > generated_at 兜底', () => {
+  assert.equal(
+    pickDataCutoff('2026-12-01T18:00:00+08:00', '2026-11-30', '2026-12-07T15:36:18Z'),
+    '2026-12-01T18:00:00+08:00',
+    'bundle 里的 ISO 最准，优先它'
+  )
+  assert.equal(
+    pickDataCutoff(undefined, '2026-11-30', '2026-12-07T15:36:18Z'),
+    '2026-11-30',
+    '旧包没有 bundle.data_cutoff，退到 manifest'
+  )
+  assert.equal(
+    pickDataCutoff(null, null, '2026-12-07T15:36:18Z'),
+    '2026-12-07',
+    '两者都缺才退到构建戳（截成日期）'
+  )
+  assert.equal(pickDataCutoff(undefined, undefined, undefined), undefined, '全缺则整条不显示')
+})
+
+test('随包快照契约：bundle 必须自带 data_cutoff，且早于构建时刻', () => {
+  const { bundle, manifest } = loadRealBundle()
+  const cutoff = bundle.data_cutoff
+  assert.ok(cutoff, 'bundle 必须携带 data_cutoff，否则客户端只能拿构建戳算年龄（旧 bug）')
+  const t = Date.parse(cutoff)
+  assert.ok(Number.isFinite(t), `data_cutoff 必须是可解析的 ISO，实际 ${cutoff}`)
+  assert.ok(
+    t <= Date.parse(bundle.generated_at),
+    `数据截止(${cutoff}) 不该晚于构建时刻(${bundle.generated_at})`
+  )
+  // manifest 保留日期形态给设置页用，两者必须同源
+  if (manifest.data_cutoff) {
+    assert.equal(manifest.data_cutoff, cutoff.slice(0, 10), 'manifest 的日期必须与 bundle 的 ISO 同源')
   }
 })
