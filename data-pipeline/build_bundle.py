@@ -481,11 +481,20 @@ def build_all(cache_dir: Path = CACHE_DIR, dist_dir: Path = DIST_DIR) -> dict[st
                         int(round(float(b.get("pick") or 0) * 10000)),
                     ]
                 )
-                referenced_items.update(its)
-            if len(valid_builds) >= 5:
-                break
+        # 按 Wilson 下界排序再截断：上游近似按点估计胜率排，直接把前 5 套搬过来会让
+        # 1000–4000 局的冷门高胜率套排在 2 万局的正经套前面（下界能自动扣掉小样本的运气）。
+        # hero_items 早就是这个口径，这里与之统一。
+        valid_builds.sort(
+            key=lambda e: (
+                wilson_lower_bound(e[2], e[1]) if e[1] > 0 else -1.0,
+                e[1],
+            ),
+            reverse=True,
+        )
         if valid_builds:
-            core_builds_out[hid] = valid_builds
+            core_builds_out[hid] = valid_builds[:5]
+            for e in valid_builds[:5]:
+                referenced_items.update(e[0])
 
     hero_items_out: dict[str, list[list[int | str]]] = {}
     for hid, imap in ah_hero_items.items():

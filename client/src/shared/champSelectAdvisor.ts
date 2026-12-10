@@ -163,6 +163,11 @@ const DIM_CAP: Record<'ap' | 'ad' | 'front', number> = { ap: 3, ad: 3, front: 3 
 const GAP_FILL_BONUS = 0.007
 /** 溢出每多一人扣的分 */
 const OVERLOAD_PENALTY = 0.01
+/**
+ * 前排硬门的代价封顶：队伍没前排时若"最优非前排"比"最优前排"高出这个数以上，
+ * 就只提示缺前排、不再把核心强行沉底（实测这种局面占 11%，最大代价 7.9pp）。
+ */
+const FRONT_GATE_MAX_COST = 0.03
 
 function analyzeTeamComp(bundle: BundleData, teamHeroIds: string[]): TeamCompAnalysis {
   let apCount = 0
@@ -286,6 +291,31 @@ export function buildChampSelectAdvice(
   // "文案说均衡、候补席却按缺前排一刀切沉底"。
   const hasEnoughTeam = session.myTeamHeroIds.length >= 3
   const needFront = hasEnoughTeam && teamAnalysis.frontCount === 0
+
+  // 硬门代价评估：候补席里最优前排 vs 最优非前排的胜率差。
+  // 若差得太多（>FRONT_GATE_MAX_COST），说明"补结构"要用 3pp 以上的真实胜率去换，不值。
+  const benchWr = (id: string): number => {
+    const h = bundle.heroes[id]
+    return h && h.g > 0 ? h.b / 10000 : 0
+  }
+  const benchFront = session.benchHeroIds.filter((id) => {
+    const h = bundle.heroes[id]
+    return h ? isHeroFrontline(h.tags) : false
+  })
+  const bestFrontWr = benchFront.reduce((m, id) => Math.max(m, benchWr(id)), 0)
+  const bestNonFrontWr = session.benchHeroIds
+    .filter((id) => {
+      const h = bundle.heroes[id]
+      return h ? !isHeroFrontline(h.tags) : false
+    })
+    .reduce((m, id) => Math.max(m, benchWr(id)), 0)
+  const frontGateRelaxed =
+    needFront && benchFront.length > 0 && bestNonFrontWr - bestFrontWr > FRONT_GATE_MAX_COST
+  if (frontGateRelaxed) {
+    teamAnalysis.warnings.push(
+      `缺前排，但最优前排比候补核心低 ${((bestNonFrontWr - bestFrontWr) * 100).toFixed(1)}pp，按胜率优先不再沉底`
+    )
+  }
   const needAp = teamAnalysis.apCount === 0
   const needAd = teamAnalysis.adCount === 0
 
@@ -324,7 +354,7 @@ export function buildChampSelectAdvice(
       }
 
       // 硬门：队伍一个前排都没有时，非前排英雄一律置底（不是"少加分"，而是直接排到后面）
-      const hardGate = needFront && !isHeroFrontline(h.tags)
+      const hardGate = needFront && !isHeroFrontline(h.tags) && !frontGateRelaxed
       const compFitTag = fitReasons.length > 0 ? fitReasons.slice(0, 2).join('·') : null
       const card = evalHeroCard(bundle, id, totalHeroes, undefined, compFitTag)
       if (!card) return null

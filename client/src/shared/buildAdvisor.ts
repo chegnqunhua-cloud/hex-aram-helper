@@ -28,6 +28,31 @@ const LIFT_SHRINK_GAMES = 2000
 /** 推翻定位门控所需的本方证据：整组样本局数与超出幅度（百分点小数） */
 const OVERRIDE_MIN_GAMES = 5000
 const OVERRIDE_MIN_EDGE = 0.01
+/**
+ * 放宽档：当"定位不符"是**唯一**拦路门时，样本与幅度之间可以互换。
+ *
+ * 定位判定本身是概念推断（三分类），不是硬约束；赛娜（射手+辅助）的真实出装是
+ * 电刃 + 花晓之剑 + 月石，混了物理/法系/辅助三种流派，三分类无论如何都会有一件判"不符"。
+ * 这类英雄的三套核心装全部只卡在 school 上，胜率却高出基准 7~11pp，用 5000 局门槛
+ * 等于永远不给推荐。放宽到 2000 局 + 5pp：n=2000、p=基线+5pp 时 Wilson 下界仍在基线
+ * 之上约 2.8pp，统计上站得住，同时不会让 300~1000 局的小样本噪声混进来。
+ */
+const OVERRIDE_RELAXED_MIN_GAMES = 2000
+const OVERRIDE_RELAXED_MIN_EDGE = 0.05
+
+/**
+ * 本方证据是否足以推翻"定位不符"。
+ * 选品（pickCoreBuild）与门控文案（evaluateItemGates）必须共用这一处判定：
+ * 两处各写一遍阈值，就会出现"推荐了这套装、但门控写着定位不符"的自相矛盾。
+ */
+function evidenceOverridesArchetype(ev: { games: number; wins: number; baseline: number }): boolean {
+  if (ev.games <= 0) return false
+  const edge = ev.wins / ev.games - ev.baseline
+  return (
+    (ev.games >= OVERRIDE_MIN_GAMES && edge >= OVERRIDE_MIN_EDGE) ||
+    (ev.games >= OVERRIDE_RELAXED_MIN_GAMES && edge >= OVERRIDE_RELAXED_MIN_EDGE)
+  )
+}
 /** 对位改写核心装的前提：已有几件成型装（太早改会毁掉第一件成型的节奏） */
 const TIER_REWRITE_MIN_COMPLETED = 2
 /** 成型装的判定门槛（与"低价功能装"区分） */
@@ -354,7 +379,7 @@ function evaluateItemGates(
     const ev = opts?.ownEvidence
     // 第四态：定位不符，但本方统计明确说这条路更强 → 降级放行并写明证据。
     // 塞拉斯（Mage+Assassin）的 AD 核心装 20,474 局 56.7% 就是这样被硬规则误杀的。
-    if (ev && ev.games >= OVERRIDE_MIN_GAMES && ev.wins / ev.games >= ev.baseline + OVERRIDE_MIN_EDGE) {
+    if (ev && evidenceOverridesArchetype(ev)) {
       gates.push({
         id: 'school',
         status: 'overridden',
@@ -987,6 +1012,93 @@ export function pickFallbackTargets(
   return out
 }
 
+export interface CoreBuildEntry {
+  ids: string[]
+  games: number
+  wins: number
+  pickRate: number
+  strictOk: boolean
+  overridden: boolean
+  gateList: RuleGate[]
+  /** 该套胜率的 Wilson 下界：选品用它而不是点估计，避免把 1000 局的高胜率小众套推到第一 */
+  wilsonLower: number
+}
+
+export interface CoreBuildPick {
+  coreEntries: CoreBuildEntry[]
+  chosenEntry?: CoreBuildEntry
+  chosenCore: string[]
+  baselineWR: number
+  baselineLabel: string
+  coreOwnEvidence?: { games: number; wins: number; baseline: number; label: string }
+}
+
+/**
+ * 选核心装（从 buildShopAdvice 抽出，便于直接回归）。
+ *
+ * 排序口径修正：以前是"列表里第一套通过门控的就用"。上游列表近似按点估计胜率排，
+ * 于是 1000–4000 局的冷门套只要胜率点估计高一点就会被推到第一（166/173 的推荐套选率中位数只有 5.1%）。
+ * 现在改为：先按"已拥有装备的重合度"（延续玩家已走的方向），再按 Wilson 下界、
+ * 最后按样本量。下界口径会自然把"小样本高胜率"和"大样本略低"拉开差距。
+ */
+export function pickCoreBuild(bundle: BundleData, heroId: string, ownedItemIds: string[]): CoreBuildPick {
+  const hero = bundle.heroes[heroId]
+  const coreList = bundle.core_builds[heroId] ?? []
+  if (!hero || coreList.length === 0) {
+    return { coreEntries: [], chosenCore: [], baselineWR: 0, baselineLabel: '无数据' }
+  }
+  const archetype = inferHeroArchetype(bundle, heroId)
+  const heroTags = hero.tags ?? []
+  const ownedSet = new Set(ownedItemIds.map(canonicalItemId))
+  const heroWR = hero.g > 0 ? hero.w / hero.g : 0
+
+  const coreEntries: CoreBuildEntry[] = coreList.map(([ids, games, wins, pickBps]) => {
+    const verdicts = ids.map((id) =>
+      evaluateItemGates(bundle, id, archetype, heroTags, heroItemGames(bundle, heroId, id))
+    )
+    return {
+      ids,
+      games,
+      wins,
+      pickRate: (pickBps ?? 0) / 10000,
+      strictOk: ids.length > 0 && verdicts.every((v) => v.ok),
+      overridden: false,
+      gateList: verdicts.flatMap((v) => v.gates),
+      wilsonLower: wilsonLower(wins, games)
+    }
+  })
+
+  const bestPassingWR = coreEntries
+    .filter((e) => e.strictOk && e.games > 0)
+    .reduce((m, e) => Math.max(m, e.wins / e.games), -1)
+  const baselineWR = Math.max(heroWR, bestPassingWR)
+  const baselineLabel =
+    bestPassingWR >= 0
+      ? `合规套 ${(bestPassingWR * 100).toFixed(1)}%`
+      : `英雄整体 ${(heroWR * 100).toFixed(1)}%`
+
+  for (const e of coreEntries) {
+    if (e.strictOk || e.games <= 0) continue
+    const otherFailures = e.gateList.filter((g) => g.status === 'failed' && g.id !== 'school')
+    if (otherFailures.length > 0) continue
+    // 两档门槛：常规（5000 局 + 1pp）与"只有定位不符"的放宽档（2000 局 + 5pp）。
+    if (evidenceOverridesArchetype({ games: e.games, wins: e.wins, baseline: baselineWR })) {
+      e.overridden = true
+    }
+  }
+
+  const overlap = (ids: string[]): number => ids.filter((id) => hasItem(ownedSet, id)).length
+  const passing = coreEntries.filter((e) => e.strictOk || e.overridden)
+  const ranked = [...passing].sort(
+    (a, b) => overlap(b.ids) - overlap(a.ids) || b.wilsonLower - a.wilsonLower || b.games - a.games
+  )
+  const chosenEntry = ranked[0]
+  const coreOwnEvidence = chosenEntry?.overridden
+    ? { games: chosenEntry.games, wins: chosenEntry.wins, baseline: baselineWR, label: baselineLabel }
+    : undefined
+  return { coreEntries, chosenEntry, chosenCore: chosenEntry?.ids ?? [], baselineWR, baselineLabel, coreOwnEvidence }
+}
+
 export function shouldAutoShowShopStrip(live: LiveGameSummary): 'dead' | 'opening' | null {
   if (live.state !== 'in_kiwi' || !live.playerMatched) return null
   if (live.isDead) return 'dead'
@@ -1092,64 +1204,11 @@ export function buildShopAdvice(
     .slice(0, 2)
 
   // Pick core build: 逐个候选过门控，与英雄定位冲突的组合整组跳过（而不是硬用第一条）。
-  // 但如果这套"冲突"的组合本方样本明确更强（样本足 + 胜率超基准 1pp 以上），降级为 overridden
-  // 保留它——否则会像塞拉斯那样，把 20,474 局 56.7% 的 AD 核心装换成 9,067 局 52.7% 的 AP 套。
-  const coreList = bundle.core_builds[heroId] ?? []
-  const coreOverlap = (ids: string[]): number => ids.filter((id) => hasItem(ownedSet, id)).length
-  const heroWR = hero.g > 0 ? hero.w / hero.g : 0
-  interface CoreEntry {
-    ids: string[]
-    games: number
-    wins: number
-    pickRate: number
-    strictOk: boolean
-    overridden: boolean
-    gateList: RuleGate[]
-  }
-  const coreEntries: CoreEntry[] = coreList.map(([ids, games, wins, pickBps]) => {
-    const verdicts = ids.map((id) =>
-      evaluateItemGates(bundle, id, archetype, heroTags, heroItemGames(bundle, heroId, id))
-    )
-    return {
-      ids,
-      games,
-      wins,
-      pickRate: (pickBps ?? 0) / 10000,
-      strictOk: ids.length > 0 && verdicts.every((v) => v.ok),
-      overridden: false,
-      gateList: verdicts.flatMap((v) => v.gates)
-    }
-  })
-  const bestPassingWR = coreEntries
-    .filter((e) => e.strictOk && e.games > 0)
-    .reduce((m, e) => Math.max(m, e.wins / e.games), -1)
-  const baselineWR = Math.max(heroWR, bestPassingWR)
-  const baselineLabel =
-    bestPassingWR >= 0
-      ? `合规套 ${(bestPassingWR * 100).toFixed(1)}%`
-      : `英雄整体 ${(heroWR * 100).toFixed(1)}%`
-  for (const e of coreEntries) {
-    if (e.strictOk || e.games <= 0) continue
-    const otherFailures = e.gateList.filter((g) => g.status === 'failed' && g.id !== 'school')
-    if (otherFailures.length > 0) continue
-    if (e.games >= OVERRIDE_MIN_GAMES && e.wins / e.games >= baselineWR + OVERRIDE_MIN_EDGE) {
-      e.overridden = true
-    }
-  }
-  const coreCandidates =
-    coreEntries.length > 1 && opts.ownedItemIds.length > 0
-      ? [...coreEntries].sort((a, b) => coreOverlap(b.ids) - coreOverlap(a.ids))
-      : coreEntries
-  const chosenEntry = coreCandidates.find((e) => e.strictOk || e.overridden)
-  const chosenCore: string[] = chosenEntry?.ids ?? []
-  const coreOwnEvidence = chosenEntry?.overridden
-    ? {
-        games: chosenEntry.games,
-        wins: chosenEntry.wins,
-        baseline: baselineWR,
-        label: baselineLabel
-      }
-    : undefined
+  // 但如果这套"冲突"的组合本方样本明确更强（见 evidenceOverridesArchetype 的两档门槛），
+  // 降级为 overridden 保留它——否则会像塞拉斯那样，把 20,474 局 56.7% 的 AD 核心装换成
+  // 9,067 局 52.7% 的 AP 套；也会像赛娜那样，三套核心装全卡在"法系装"上而永远没有推荐。
+  const { coreEntries, chosenEntry, chosenCore, baselineWR, baselineLabel, coreOwnEvidence } =
+    pickCoreBuild(bundle, heroId, opts.ownedItemIds)
 
   // 敌方伤害三档 → 可能改写核心装第 3 件（估算是常态，本地实测样本够才会掺真值）
   const notes: string[] = []

@@ -33,6 +33,7 @@ import {
   buildShopAdvice,
   computeItemPurchasePlan,
   getAdvisorMetrics,
+  pickCoreBuild,
   pickFallbackTargets,
   resetRecommendationFatigue,
   shouldAutoShowShopStrip
@@ -1268,6 +1269,107 @@ test('P1-9: comp structure reports gaps/overloads and hard-gates non-frontline b
   const mage = advice.benchRanked.find((b) => b.id === '101')
   assert.ok(mage !== undefined)
   assert.ok(!(mage!.fitReasons ?? []).some((r) => r.includes('法伤')), '法系已溢出，不该再补法伤')
+})
+
+test('P0: 核心装选品按 Wilson 下界排序，但重合度仍是第一排序键', () => {
+  const { bundle } = loadRealBundle()
+  // 两条都通过门控的真装，只改样本量：第一条 53.3%/1200 局，第二条 52.0%/30000 局。
+  // 点估计第一条高，Wilson 下界第二条高 —— 旧逻辑"取列表第一条"会选错。
+  const idsA = ['3118', '6653', '3116']
+  const idsB = ['3118', '6653', '4645']
+  const patched = {
+    ...bundle,
+    core_builds: {
+      ...bundle.core_builds,
+      '1': [
+        [idsA, 1200, 640, 500],
+        [idsB, 30000, 15600, 400]
+      ]
+    }
+  } as unknown as BundleData
+
+  const pick = pickCoreBuild(patched, '1', [])
+  assert.equal(pick.coreEntries.length, 2)
+  assert.ok(pick.coreEntries[0].strictOk && pick.coreEntries[1].strictOk, '两条都应通过门控')
+  const rateA = pick.coreEntries[0].wins / pick.coreEntries[0].games
+  const rateB = pick.coreEntries[1].wins / pick.coreEntries[1].games
+  assert.ok(rateA > rateB, '前置条件：第一条点估计更高')
+  assert.ok(pick.coreEntries[1].wilsonLower > pick.coreEntries[0].wilsonLower, '前置条件：第二条下界更高')
+  assert.equal(pick.chosenEntry?.games, 30000, '应按 Wilson 下界选大样本那条')
+
+  // 玩家已经买了第一条独有的 3116：重合度必须先赢回来，哪怕它的下界更低
+  const owned = pickCoreBuild(patched, '1', ['3116'])
+  assert.equal(owned.chosenEntry?.games, 1200, '重合度是第一个排序键，应压过 Wilson')
+})
+
+test('P1: 缺前排但前排胜率代价过大时，硬门降级为提示而不是把候补核心沉底', () => {
+  const { bundle } = loadRealBundle()
+  // 全场无前排：103/99/1/517 都是法系，222 是射手 → frontCount 0
+  const mkSession = (bench: number[]) =>
+    parseChampSelectSession({
+      localPlayerCellId: 2,
+      rerollsRemaining: 1,
+      myTeam: [
+        { cellId: 0, championId: 103, spell1Id: 4, spell2Id: 32 },
+        { cellId: 1, championId: 99, spell1Id: 4, spell2Id: 21 },
+        { cellId: 2, championId: 1, spell1Id: 4, spell2Id: 14 },
+        { cellId: 3, championId: 517, spell1Id: 4, spell2Id: 7 },
+        { cellId: 4, championId: 222, spell1Id: 4, spell2Id: 13 }
+      ],
+      benchChampions: bench.map((championId) => ({ championId }))
+    })!
+
+  // 情形一：唯一前排 奎桑提 44.9%，最强非前排 崔斯特 56.6% —— 差 11.8pp，远超 3pp 封顶
+  const expensive = buildChampSelectAdvice(bundle, mkSession([897, 4]), '海克斯大乱斗')
+  assert.ok(expensive.teamAnalysis.gaps.includes('前排'), '仍要报缺前排')
+  assert.ok(
+    expensive.teamAnalysis.warnings.some((w) => w.includes('缺前排') && w.includes('不再沉底')),
+    `应给出代价提示，实际 ${JSON.stringify(expensive.teamAnalysis.warnings)}`
+  )
+  const tf = expensive.benchRanked.find((b) => b.id === '4')
+  assert.notEqual(tf?.hardGate, true, '代价过大时不该把高胜率核心沉底')
+  assert.equal(expensive.benchRanked[0]?.id, '4', '此时应按胜率把崔斯特排第一')
+
+  // 情形二：前排 盖伦 45.4% 对 佐伊 47.3%，只差 1.9pp —— 在封顶内，硬门照旧生效
+  const cheap = buildChampSelectAdvice(bundle, mkSession([86, 142]), '海克斯大乱斗')
+  const zoe = cheap.benchRanked.find((b) => b.id === '142')
+  assert.equal(zoe?.hardGate, true, '代价不到 3pp 时仍要沉底非前排')
+  assert.equal(cheap.benchRanked[0]?.id, '86', '此时坦克必须排第一')
+})
+
+test('P1: 定位不符是唯一拦路门时，2000 局 + 5pp 的本方证据可以救回核心装（赛娜）', () => {
+  const { bundle } = loadRealBundle()
+  // 赛娜（235）标签是射手+辅助，三分类只能判成 ad；她三套核心装都含花晓之剑（法系装），
+  // 全部只卡在 school 上，胜率 58.61% / 56.77% / 54.42% 比英雄整体 47.19% 高 7~11pp。
+  // 改前：5000 局门槛把三套全拦死 → 赛娜没有任何核心装推荐，只能落到通用装兜底。
+  const pick = pickCoreBuild(bundle, '235', [])
+  assert.equal(pick.coreEntries.length, 3)
+  assert.ok(
+    pick.coreEntries.every((e) => !e.strictOk),
+    '前置条件：三套都不合规（都含法系装）'
+  )
+  assert.ok(
+    pick.coreEntries.every((e) => e.overridden),
+    '三套都应按放宽档被本方证据放行'
+  )
+  assert.deepEqual(
+    pick.chosenEntry?.ids,
+    ['3087', '124011', '6617'],
+    '应选 Wilson 下界最高的 58.61% 那套，而不是列表第一条'
+  )
+  assert.equal(pick.chosenEntry?.games, 3629)
+  assert.ok(pick.coreOwnEvidence, '证据必须带回界面，说明为什么推荐了"定位不符"的装')
+
+  // 放宽档不能退化成"胜率高就放行"：同样只卡 school、同样 +11pp，但样本压到 1500 局必须拒绝
+  const thin = {
+    ...bundle,
+    core_builds: { ...bundle.core_builds, '235': [[['3087', '124011', '6617'], 1500, 880, 341]] }
+  } as unknown as BundleData
+  assert.equal(
+    pickCoreBuild(thin, '235', []).chosenEntry,
+    undefined,
+    '1500 局低于放宽档的 2000 局门槛，不能放行'
+  )
 })
 
 test('P1-7b: catalog index shares one 0-100 scale inside each rarity pool', () => {

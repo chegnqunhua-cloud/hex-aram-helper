@@ -11,7 +11,7 @@
   "patches": {
     "16.23": {
       "bundle": "bundle_16.23.json",
-      "sha256": "cb694b6ec2454f597c516884ebf3b4ebb9dd19ba55ab3f0640acba080dc31cc3",
+      "sha256": "b6e3d743a0bbc7e25ff229ff1f48b5345640179f957b881a6903f2abbef45397",
       "bytes": 865457,
       "bands": "bands_16.23.json",
       "bands_sha256": "6147e2ae8e75958bd79eb2741744609289f88542e9b3ecc2eeb03a07ce27724f",
