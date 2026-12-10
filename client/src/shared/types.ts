@@ -386,8 +386,34 @@ export interface ShopAdvicePayload {
   counterAlerts: CounterAlert[]
   /** 敌方伤害三档读数（含是否已按对位改写核心装） */
   damageRead?: EnemyDamageRead
+  /**
+   * 流派对比卡（P0 只读）。数据只有一边时数组长度为 1——**不要**为了凑成"对比"补一条空卡。
+   * 来源固定为成套路线（`core_builds`），与 `hero_items` 是两套口径，见 buildArchetypes.ts。
+   */
+  archetypeOptions?: ArchetypeOption[]
   /** 降级/兜底说明：门控拦光时告诉用户为什么，以及这次推荐是否放宽了某条闸门 */
   notes?: string[]
+}
+
+/** 流派对比卡的分类键；与推荐门控用的 `HeroArchetype`（env 里只有 ap/ad/tank）不是同一个概念 */
+export type ArchetypeKey = 'ad' | 'ap' | 'tank' | 'support'
+
+export interface ArchetypeOption {
+  key: ArchetypeKey
+  label: string
+  games: number
+  wins: number
+  winRate: number
+  /** 与该英雄总体胜率之差（小数，可为负）；英雄总场次为 0 时缺省 */
+  deltaVsHero?: number
+  /** 聚合胜率的 Wilson 95% 下界，排序用 */
+  wilsonLower: number
+  /** 归到这一侧的全部路线（上游每英雄最多 3 套，互不重叠） */
+  builds: Array<{ ids: string[]; names: string[]; games: number; wins: number; winRate: number }>
+  /** 局数最多的那套，前端画图标用 */
+  representative: { ids: string[]; names: string[] }
+  /** 样本偏少（<2000 局）——照常显示，但要标出来 */
+  lowSample: boolean
 }
 
 export interface BalanceBadge {

@@ -4,7 +4,7 @@ import { championIconUrl, itemIconUrl, spellIconUrl } from '../../shared/assetUr
 import { formatGateChip, formatGateTooltip } from '../../shared/gateText'
 import { formatPickChip, formatSampleChip } from '../../shared/planText'
 import { formatDamageTier } from '../../shared/damageProfile'
-import type { EnemyDamageRead, OverlayPayload, RerollAdvice } from '../../shared/types'
+import type { ArchetypeOption, EnemyDamageRead, OverlayPayload, RerollAdvice } from '../../shared/types'
 
 const payload = ref<OverlayPayload | null>(null)
 
@@ -86,6 +86,30 @@ function parseSpellIds(pair: string | null): string[] {
 function fmtPct(v: number, signed = false): string {
   const s = (v * 100).toFixed(1)
   return signed && v >= 0 ? `+${s}%` : `${s}%`
+}
+
+/** 场次：过万折成「万局」，浮层里 68220 这种五位数会挤掉胜率 */
+function fmtGames(n: number): string {
+  if (n >= 10000) return `${(n / 10000).toFixed(1)} 万局`
+  return `${Math.round(n).toLocaleString()} 局`
+}
+
+/** 与英雄总体胜率之差：百分点，不是百分比，所以写 pp */
+function fmtPp(v: number): string {
+  const s = (v * 100).toFixed(1)
+  return v >= 0 ? `+${s}pp` : `${s}pp`
+}
+
+/**
+ * 流派卡的 tooltip。必须写清口径：这张卡是「成套路线」（前 5% 玩家、正好凑齐三件），
+ * 与「常出装」不是同一套数据——艾希两种口径给出的强弱方向是相反的。
+ */
+function archetypeHint(o: ArchetypeOption): string {
+  const builds = o.builds
+    .map((b) => `· ${b.names.join(' + ')}（${fmtGames(b.games)} ${fmtPct(b.winRate)}）`)
+    .join('\n')
+  const base = o.deltaVsHero === undefined ? '' : `\n相对英雄总体胜率 ${fmtPp(o.deltaVsHero)}`
+  return `${o.label}：${fmtGames(o.games)} ${fmtPct(o.winRate)}${base}\n口径＝成套路线（前 5% 玩家的三件套，只统计正好凑齐这三件的对局），与「常出装」是两套数据，不能混着比。\n${builds}`
 }
 
 const HEX_TIER_CLASS: Record<string, string> = {
@@ -370,6 +394,27 @@ onUnmounted(() => {
                 <div v-else class="comp-row muted-note">总价 {{ item.totalCost }}G</div>
               </div>
             </div>
+          </div>
+        </div>
+        <!-- 流派对比（P0 只读）：数据只有一边时就只有一条，不补空卡凑"对比" -->
+        <div v-if="payload.shop.archetypeOptions?.length" class="arch-row">
+          <span class="arch-row-label">流派对比</span>
+          <div
+            v-for="(opt, i) in payload.shop.archetypeOptions"
+            :key="opt.key"
+            class="arch-chip"
+            :class="{ best: i === 0, thin: opt.lowSample }"
+            :title="archetypeHint(opt)"
+          >
+            <span class="arch-name">{{ opt.label }}</span>
+            <span class="arch-wr">{{ fmtPct(opt.winRate) }}</span>
+            <span class="arch-games">{{ fmtGames(opt.games) }}</span>
+            <span
+              v-if="opt.deltaVsHero !== undefined"
+              class="arch-delta"
+              :class="opt.deltaVsHero >= 0 ? 'up' : 'down'"
+            >{{ fmtPp(opt.deltaVsHero) }}</span>
+            <span v-if="opt.lowSample" class="arch-thin">样本少</span>
           </div>
         </div>
       </div>
@@ -957,6 +1002,63 @@ onUnmounted(() => {
   color: rgba(253, 230, 138, 0.86);
   font-size: 11px;
   line-height: 1.45;
+}
+
+/* 流派对比卡：一行小 chips，只读提示，不参与买装推荐 */
+.arch-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  padding-top: 2px;
+  border-top: 1px dashed rgba(102, 128, 166, 0.35);
+}
+.arch-row-label {
+  font-size: 11px;
+  font-weight: 700;
+  color: rgba(168, 189, 217, 0.8);
+  letter-spacing: 0.5px;
+}
+.arch-chip {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 5px;
+  padding: 2px 8px;
+  border: 1px solid rgba(86, 110, 146, 0.55);
+  border-radius: 8px;
+  background: rgba(19, 28, 44, 0.8);
+  font-size: 11.5px;
+  line-height: 1.5;
+}
+.arch-chip.best {
+  border-color: rgba(234, 185, 73, 0.75);
+  background: rgba(234, 185, 73, 0.12);
+}
+.arch-chip.thin {
+  opacity: 0.72;
+}
+.arch-name {
+  font-weight: 700;
+  color: rgba(226, 232, 240, 0.9);
+}
+.arch-wr {
+  font-weight: 800;
+  color: #ffffff;
+}
+.arch-games {
+  color: rgba(148, 163, 184, 0.85);
+}
+.arch-delta.up {
+  color: #4ef2ab;
+  font-weight: 700;
+}
+.arch-delta.down {
+  color: #ff7386;
+  font-weight: 700;
+}
+.arch-thin {
+  color: rgba(250, 204, 21, 0.8);
+  font-size: 10.5px;
 }
 
 .sample-chip {

@@ -16,6 +16,8 @@ import {
   tierResistTag,
   type LocalDamageSample
 } from './damageProfile.ts'
+import { wilsonLower } from './statsMath.ts'
+import { deriveArchetypeOptions } from './buildArchetypes.ts'
 
 /** 推荐最少样本局数：低于此值的装备不进入推荐（避免小样本噪声刷屏） */
 const MIN_RECOMMEND_GAMES = 300
@@ -85,16 +87,6 @@ export function getAdvisorMetrics(): {
     counterRewriteCount,
     rewriteRate: adviceShownCount > 0 ? counterRewriteCount / adviceShownCount : null
   }
-}
-
-function wilsonLower(wins: number, games: number, z = 1.96): number {
-  if (games <= 0) return 0
-  const p = Math.max(0, Math.min(1, wins / games))
-  const z2 = z * z
-  const denom = 1 + z2 / games
-  const center = p + z2 / (2 * games)
-  const margin = z * Math.sqrt((p * (1 - p) + z2 / (4 * games)) / games)
-  return Math.max(0, (center - margin) / denom)
 }
 
 /**
@@ -1081,6 +1073,10 @@ export function pickFallbackTargets(
   // 于是"降级兜底"实际返回空列表（等于没有兜底）。所以先判断规则表是否真的存在。
   const hasSchoolRules = Object.keys(school).length > 0
   const blocked = new Set(bundle.item_rules?.archetype_block?.[archetype] ?? [])
+  // 强化归零是机制事实，兜底路径同样不能绕过。上面「本方小样本实测」那一支已经过 evaluateItemGates，
+  // 但通用基线这一支只查了 archetype_block —— 于是选了「物理转魔法」又会把物穿装当通用装推出来
+  // （多米尼克 3400 全局使用量很高，正好能挤进前 3）。
+  const augmentBlock = resolveAugmentConflicts(bundle, activeAugmentIds).block
   // 通用基线按"该流派全局使用量"排，而不是按价格——按价格会把 3400 的神话装
   // 塞给任何英雄（给阿木木推无尽之刃就是这么来的）。
   const wantSchool = archetype === 'ap' ? 'ap' : archetype === 'ad' ? 'ad' : 'tank'
@@ -1095,6 +1091,7 @@ export function pickFallbackTargets(
       if (it.t.includes('boots') || it.t.includes('consumable')) return false
       if (!it.t.some((t) => ['ad', 'ap', 'crit', 'arpen', 'mpen', 'hp', 'arm', 'mr'].includes(t))) return false
       if (blocked.has(iid)) return false
+      if (augmentBlock.has(canonicalItemId(iid))) return false
       const s = school[iid]
       if (s === 'support' && !heroTags.includes('Support')) return false
       // 流派必须对得上；中立装（纯功能/纯属性）才允许兜底混入。
@@ -1521,6 +1518,10 @@ export function buildShopAdvice(
     .map((id) => ({ id, name: bundle.items[id]?.n ?? bundle.items[canonicalItemId(id)]?.n ?? '' }))
     .filter((x) => Boolean(x.name))
 
+  // 流派对比卡：与本次推荐**互不影响**（不看金币、不看已拥有、不看强化），
+  // 纯粹是「这个英雄有哪几条被数据支持的路」，留给 P0 只读展示。
+  const archetypeOptions = deriveArchetypeOptions(bundle, heroId)
+
   // 展示口径：一次"买装条真的推到用户面前"只算 1 次。
   // `runPollTick` 在对局内每秒调用一次本函数，以前无条件 `+1` → 20 分钟一局虚增 1200+ 次，
   // rewriteRate 的分母实际变成"满两件套后的存活秒数"，指标失真。
@@ -1553,6 +1554,8 @@ export function buildShopAdvice(
     coreTargets,
     counterAlerts,
     ...(damageRead ? { damageRead } : {}),
+    // 只读对比卡：算它不影响上面任何选品逻辑（不传 activeAugmentIds，也不看已拥有装备）
+    ...(archetypeOptions.length > 0 ? { archetypeOptions } : {}),
     ...(notes.length > 0 ? { notes } : {})
   }
 }

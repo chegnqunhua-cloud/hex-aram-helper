@@ -41,6 +41,7 @@ import {
   resetRecommendationFatigue,
   shouldAutoShowShopStrip
 } from '../src/shared/buildAdvisor.ts'
+import { deriveArchetypeOptions } from '../src/shared/buildArchetypes.ts'
 import { buildChampSelectAdvice, formatBalanceBadges } from '../src/shared/champSelectAdvisor.ts'
 import { deriveLocalDamageProfiles, heroMagicShare, readEnemyDamage, tierResistTag } from '../src/shared/damageProfile.ts'
 import { extractDetectedAugmentIds } from '../src/main/localClient.ts'
@@ -1358,9 +1359,19 @@ test('P1: 定位不符是唯一拦路门时，2000 局 + 5pp 的本方证据可�
   assert.deepEqual(
     pick.chosenEntry?.ids,
     ['3087', '124011', '6617'],
-    '应选 Wilson 下界最高的 58.61% 那套，而不是列表第一条'
+    '应选 Wilson 下界最高的那套，而不是列表第一条'
   )
-  assert.equal(pick.chosenEntry?.games, 3629)
+  // 不钉死具体局数：上游是**累计窗口**，seq 24→25 这一批样本直接翻倍（3629→7428）。
+  // 真正要守的是"选的是下界最高那套"和"样本够放宽档门槛"，这两条不随数据更新失效。
+  assert.equal(
+    pick.chosenEntry?.wilsonLower,
+    Math.max(...pick.coreEntries.map((e) => e.wilsonLower)),
+    '选择依据必须是 Wilson 下界，不是点估计或列表顺序'
+  )
+  assert.ok(
+    (pick.chosenEntry?.games ?? 0) >= 2000,
+    `放宽档要求 2000 局以上，实际 ${pick.chosenEntry?.games}`
+  )
   assert.ok(pick.coreOwnEvidence, '证据必须带回界面，说明为什么推荐了"定位不符"的装')
 
   // 放宽档不能退化成"胜率高就放行"：同样只卡 school、同样 +11pp，但样本压到 1500 局必须拒绝
@@ -1383,14 +1394,25 @@ test('P1: 定位判定不能只看 Wilson 排在前面的 8 件（贾克斯 / �
   assert.equal(inferHeroArchetype(bundle, '24'), 'ad', '贾克斯 83% 的购买是物理装，不该判成法系位')
   assert.equal(inferHeroArchetype(bundle, '36'), 'tank', '蒙多 95% 的购买是防御装，不该判成物理位')
 
-  // 贾克斯：改判前三套核心装全卡在"物理装与法系输出位不符"，只能退化成推 AP 通用装
+  // 贾克斯：改判前三套核心装全卡在"物理装与法系输出位不符"，只能退化成推 AP 通用装。
+  // 现在三套里有 1 套本来就是法系（裂隙制造者），所以"三套全严格过门"不再成立——
+  // 这条断言的意图是"物理那两套必须过"、"首选必须是物理套"，跟着数据调整但意图不变。
   const jax = pickCoreBuild(bundle, '24', [])
-  assert.deepEqual(jax.chosenEntry?.ids, ['2510', '3153', '6333'], '应选出破败+死舞那套物理核心')
-  assert.ok(
-    jax.coreEntries.every((e) => e.strictOk),
-    '改判后三套都该合规'
+  const jaxSchoolOf = (ids: string[]): string[] => ids.map((id) => bundle.item_rules!.school[id] ?? 'neutral')
+  assert.equal(
+    jax.coreEntries.filter((e) => e.strictOk).length,
+    jax.coreEntries.filter((e) => !jaxSchoolOf(e.ids).includes('ap')).length,
+    '严格过门的必须正好是"不含法系成装"的那几套：判成物理位后不该再有物理套被拦'
   )
-  assert.equal(jax.chosenEntry?.games, 2870)
+  assert.ok(jax.chosenEntry, '贾克斯必须有核心装可选')
+  assert.ok(
+    !jaxSchoolOf(jax.chosenEntry!.ids).includes('ap'),
+    `首选不该是法系那套，实际 ${jax.chosenEntry!.ids.join('+')}`
+  )
+  assert.ok(
+    jax.chosenEntry!.ids.includes('6333'),
+    `应选出物理核心（死亡之舞），实际 ${jax.chosenEntry!.ids.join('+')}`
+  )
 
   // 蒙多：核心装本来就过门，改判只影响对位告警——坦克不该被推穿甲（公理圆弧 6696）
   const mkEnemy = (id: string) => ({
@@ -2325,4 +2347,99 @@ test('不跟转：转魔法只换穿透，攻击力/暴击装照常放行，纯�
     'failed',
     '不跟转：只有带法穿的装被放行，纯法强装仍与物理位不符'
   )
+})
+
+// ---------------------------------------------------------------------------
+// P0 流派对比卡（只读展示）：口径、平票兜底、单边、排序
+// ---------------------------------------------------------------------------
+
+/** 用真包做底，只替换某英雄的三件套与总场次 */
+function withArchetypeBuilds(
+  heroId: string,
+  builds: BundleData['core_builds'][string],
+  heroTotals?: { g: number; w: number }
+): BundleData {
+  const { bundle } = loadRealBundle()
+  const hero = bundle.heroes[heroId]
+  return {
+    ...bundle,
+    heroes: {
+      ...bundle.heroes,
+      [heroId]: heroTotals ? { ...hero, g: heroTotals.g, w: heroTotals.w } : hero
+    },
+    core_builds: { ...bundle.core_builds, [heroId]: builds },
+    hero_items: { ...bundle.hero_items, [heroId]: [] }
+  } as unknown as BundleData
+}
+
+test('流派对比卡：只用成套路线口径，一条路线都不许被丢掉', () => {
+  const { bundle } = loadRealBundle()
+  const options = deriveArchetypeOptions(bundle, '22') // 艾希
+  assert.equal(options.length, 2, '艾希有物理/法系两条路线，只该出两张卡')
+
+  // 口径自洽：卡上的场次加起来必须等于这三套的全部样本
+  const totalGames = (bundle.core_builds['22'] ?? []).reduce((s, e) => s + e[1], 0)
+  assert.equal(
+    options.reduce((s, o) => s + o.games, 0),
+    totalGames,
+    '少了任何一套，该侧的场次与胜率就都是错的（第三套「残疫+帝国指令+公理圆弧」曾因平票被整条丢弃）'
+  )
+
+  const baseline = bundle.heroes['22'].w / bundle.heroes['22'].g
+  for (const o of options) {
+    assert.equal(o.wins / o.games, o.winRate)
+    assert.ok(o.games > 0)
+    assert.equal(o.representative.ids.length, 3, `${o.label} 的代表装应是三件成装`)
+    assert.equal(o.representative.names.length, 3)
+    assert.deepEqual(
+      o.representative.names,
+      o.representative.ids.map((id) => bundle.items[id].n),
+      '代表装名字必须与 id 对得上，前端只拿 id 画不出图标'
+    )
+    assert.ok(o.deltaVsHero !== undefined, '与英雄总体胜率之差是这张卡的读数重点，不能缺')
+    assert.ok(Math.abs(o.deltaVsHero! - (o.winRate - baseline)) < 1e-9)
+    // 代表装取该侧局数最多的那套
+    assert.equal(o.representative.ids, [...o.builds].sort((a, b) => b.games - a.games)[0].ids)
+  }
+
+  // 排序按 Wilson 下界：物理侧场次少但胜率高，必须排在前
+  assert.equal(options[0].key, 'ad', `物理侧胜率更高应排前，实际 ${options.map((o) => o.label).join('/')}`)
+  assert.ok(options[0].winRate > options[1].winRate)
+  assert.ok(options[0].wilsonLower > options[1].wilsonLower)
+})
+
+test('流派对比卡：平票路线靠伤害标签兜底，不能整条丢掉', () => {
+  // 艾希第三套：残疫(ap) + 帝国指令(support) + 公理圆弧(ad)，school 三票各一
+  const bundle = withArchetypeBuilds('22', [[['3118', '4005', '6696'], 22069, 9302, 0]])
+  const options = deriveArchetypeOptions(bundle, '22')
+  assert.equal(options.length, 1, '平票时若判不出流派，这套的 22069 局会被静默丢掉')
+  assert.equal(options[0].key, 'ap', '两件法系 + 一件物穿，应按伤害标签判回法系')
+  assert.equal(options[0].games, 22069)
+})
+
+test('流派对比卡：只有一边数据时只出一张卡；顺序看 Wilson 下界并标注小样本', () => {
+  const two = withArchetypeBuilds('22', [
+    [['3032', '3085', '3031'], 40000, 20800, 0], // 物理 52%
+    [['3118', '4005', '4628'], 300, 165, 0] // 法系 55%，300 局
+  ])
+  const options = deriveArchetypeOptions(two, '22')
+  assert.equal(options.length, 2)
+  // 点估计是法系更高（55% > 52%），但 300 局的下界（约 0.493）压不住 4 万局（约 0.515）
+  assert.ok(options[1].winRate > options[0].winRate, '前置条件：点估计确实是法系更高')
+  assert.equal(options[0].key, 'ad', '排序依据是 Wilson 下界，不是点估计')
+  assert.equal(options[0].lowSample, false)
+  assert.equal(options[1].lowSample, true, '300 局必须标小样本，但照常显示')
+
+  const one = withArchetypeBuilds('22', [[['3032', '3085', '3031'], 5000, 2600, 0]])
+  const single = deriveArchetypeOptions(one, '22')
+  assert.equal(single.length, 1, '只有一边数据就只显示一条，不要补空卡凑"对比"')
+})
+
+test('流派对比卡：规则表缺失时返回空，规则挂上后必须能算（空结果不能被缓存）', () => {
+  const { bundle } = loadRealBundle()
+  const scratch = { ...bundle, item_rules: undefined } as unknown as BundleData
+  assert.deepEqual(deriveArchetypeOptions(scratch, '22'), [], '没有规则表就无法判定流派')
+  // bundleLoader 是加载完 bundle 再挂 item_rules 的：若把"此刻没有规则"缓存下来，挂上也不会重算
+  scratch.item_rules = bundle.item_rules
+  assert.ok(deriveArchetypeOptions(scratch, '22').length > 0, '规则表后挂上必须重算，不能被缓存成空')
 })
