@@ -59,6 +59,9 @@ jobs:
           FILES=(
             data-pipeline/dist/manifest.json
             data-pipeline/dist/bundle_*.json
+            # manifest 的 patches[*].bands / bands_sha256 指向它；不发布就是一条死链
+            # （nullglob 已开，未产出 bands 时该 glob 展开为空，不会让 gh 报错）
+            data-pipeline/dist/bands_*.json
             data-pipeline/dist/aliases.json
             data-pipeline/dist/sha256sum.txt
           )
