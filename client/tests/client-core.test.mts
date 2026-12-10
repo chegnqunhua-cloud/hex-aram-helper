@@ -33,6 +33,7 @@ import {
   buildShopAdvice,
   computeItemPurchasePlan,
   getAdvisorMetrics,
+  inferHeroArchetype,
   pickCoreBuild,
   pickFallbackTargets,
   resetRecommendationFatigue,
@@ -1370,6 +1371,50 @@ test('P1: 定位不符是唯一拦路门时，2000 局 + 5pp 的本方证据可�
     undefined,
     '1500 局低于放宽档的 2000 局门槛，不能放行'
   )
+})
+
+test('P1: 定位判定不能只看 Wilson 排在前面的 8 件（贾克斯 / 蒙多）', () => {
+  const { bundle } = loadRealBundle()
+  // hero_items 由管线按 Wilson 下界降序取前 10 发布，大样本装备的下界被收敛压到约 0.515，
+  // 必然垫底：贾克斯的死亡之舞 62.8 万局排第 10、蒙多的振奋盔甲 92.2 万局排第 9，
+  // 截前 8 条正好把它们丢掉，于是"买得最多的那件"从不参与定位判断。
+  assert.equal(inferHeroArchetype(bundle, '24'), 'ad', '贾克斯 83% 的购买是物理装，不该判成法系位')
+  assert.equal(inferHeroArchetype(bundle, '36'), 'tank', '蒙多 95% 的购买是防御装，不该判成物理位')
+
+  // 贾克斯：改判前三套核心装全卡在"物理装与法系输出位不符"，只能退化成推 AP 通用装
+  const jax = pickCoreBuild(bundle, '24', [])
+  assert.deepEqual(jax.chosenEntry?.ids, ['2510', '3153', '6333'], '应选出破败+死舞那套物理核心')
+  assert.ok(
+    jax.coreEntries.every((e) => e.strictOk),
+    '改判后三套都该合规'
+  )
+  assert.equal(jax.chosenEntry?.games, 2870)
+
+  // 蒙多：核心装本来就过门，改判只影响对位告警——坦克不该被推穿甲（公理圆弧 6696）
+  const mkEnemy = (id: string) => ({
+    rawChampionName: bundle.heroes[id].en,
+    championName: bundle.heroes[id].n,
+    level: 15,
+    itemIds: [] as string[]
+  })
+  const vsTanks = buildShopAdvice(bundle, '36', {
+    currentGold: 3000,
+    isDead: false,
+    respawnTimer: 0,
+    gameTime: 600,
+    ownedItemIds: [],
+    enemies: ['897', '54', '111', '14', '86'].map(mkEnemy),
+    trigger: 'manual'
+  })
+  const alertIds = (vsTanks?.counterAlerts ?? []).map((a) => a.primaryItem.id)
+  assert.ok(!alertIds.includes('6696'), `前排多时不该给坦克推穿甲装，实际告警 ${JSON.stringify(alertIds)}`)
+
+  // 守卫：分母是"已发布样本"，别让三系里的极小占比冒充定位。
+  // 洛的坦克装只占全部购买 6%（4671 局 / 7.4 万局），靠 Tank/Fighter 标签守卫必须挡住。
+  assert.equal(inferHeroArchetype(bundle, '497'), 'ad', '洛不该因为一件深渊面具被判成前排')
+  // 标签优先也不能因为"数据说他是法系"就改：艾希 93% 的购买是法系装，但交回数据判定后
+  // 推荐胜率从 47.2% 掉到 42.3%（购买量 ≠ 最优解），弗拉基米尔则直接变成无推荐。
+  assert.equal(inferHeroArchetype(bundle, '22'), 'ad', '艾希必须保持物理位')
 })
 
 test('P1-7b: catalog index shares one 0-100 scale inside each rarity pool', () => {

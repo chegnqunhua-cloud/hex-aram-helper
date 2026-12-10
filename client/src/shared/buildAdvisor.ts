@@ -490,8 +490,13 @@ function attachSample(bundle: BundleData, heroId: string, plan: ShopItemPlan): v
  * 定位推断：标签能决定的（纯射手 / 纯法师）优先用标签，因为数据里混杂打法流（例如"法系艾希"）会把
  * 射手带偏；标签本身模糊的（射手+法师、纯刺客、战士/坦克）则按**该英雄实际出装的流派权重**决定，
  * 这样「萨科」「卡特琳娜」这类法系刺客、以及「提莫」这类法系射手不会再被当成物理位。
+ *
+ * 标签优先这条被实测验证过，别顺手"优化"掉：把艾希交回数据判定（她 93% 的购买是法系装）后，
+ * 推荐胜率从 47.2% 掉到 42.3%；弗拉基米尔则直接变成无推荐。购买量 ≠ 最优解。
+ *
+ * 导出是为了让回归测试直接断言定位，而不是从门控文案里反读（同 pickCoreBuild）。
  */
-function inferHeroArchetype(bundle: BundleData, heroId: string): HeroArchetype {
+export function inferHeroArchetype(bundle: BundleData, heroId: string): HeroArchetype {
   const hero = bundle.heroes[heroId]
   const tags = hero?.tags ?? []
   const isMarksman = tags.includes('Marksman')
@@ -527,12 +532,21 @@ function inferHeroArchetype(bundle: BundleData, heroId: string): HeroArchetype {
   return 'ad'
 }
 
-/** 按该英雄前 8 件装的流派权重判定位；规则表缺失或样本为零时返回 null（交由标签兜底） */
+/**
+ * 按该英雄**已发布的全部**装备样本判定位；规则表缺失或样本为零时返回 null（交由标签兜底）。
+ *
+ * 不能截前 8 条：`hero_items` 由管线按 Wilson 下界降序排好、取前 10 发布（build_bundle.py），
+ * 在这个已排序列表上再截一刀，等于专门丢掉排在末尾的大样本装备——大样本的下界被收敛压到
+ * 约 0.515，105 局胜率 55% 的小样本下界反而能到 0.562，于是"买得最多的那件"必然垫底。
+ * 实测 173 个英雄里 42 个（24.3%）的最常买装备正好落在第 9/10 位：贾克斯的死亡之舞
+ * （62.8 万局）、蒙多的振奋盔甲（92.2 万局）都是这样被丢掉的，前者因此被判成法系位、
+ * 三套核心装全部拦死，最后退化成推 AP 通用装。
+ */
 function inferArchetypeFromStats(bundle: BundleData, heroId: string): HeroArchetype | null {
   const rules = bundle.item_rules
   if (!rules) return null
   const weight: Record<'ad' | 'ap' | 'tank', number> = { ad: 0, ap: 0, tank: 0 }
-  for (const [iid, games] of (bundle.hero_items[heroId] ?? []).slice(0, 8)) {
+  for (const [iid, games] of (bundle.hero_items[heroId] ?? [])) {
     const school = rules.school[iid]
     if (school === 'ad' || school === 'ap' || school === 'tank') weight[school] += games
   }
