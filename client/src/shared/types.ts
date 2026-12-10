@@ -172,7 +172,26 @@ export interface ItemRules {
   archetype_block: Record<string, string[]>
   /** 强化 id → 授予/升级目标装备 id */
   grants: Record<string, string[]>
+  /** 强化 id → 与装备的互斥规则（选了该强化后，哪些装归零/沉底、伤害类型转到哪边） */
+  augment_conflicts?: Record<string, AugmentConflictRule>
   stats?: Record<string, unknown>
+}
+
+/**
+ * 强化 ↔ 装备互斥规则（人工策展，`rules/item_rules_curated.json`）。
+ *
+ * 只描述"转的是伤害类型，不是数值来源"：`damage_type` 决定哪一侧穿透生效，
+ * 因此 1205（物理转魔法）会放行法穿装、1205 的 block 只收物穿装；
+ * 攻击力/法强/暴击是否仍然有效未经证实，不在本规则里处置。
+ */
+export interface AugmentConflictRule {
+  /** 伤害类型转换方向：magic=物理转魔法（法穿生效），phys=魔法转物理（物穿生效） */
+  damage_type?: 'magic' | 'phys'
+  /** 硬禁推：穿透收益整段归零，不可被本方样本推翻 */
+  block?: string[]
+  /** 沉底：仍有残余价值（生命/技能急速/破盾），排到同类最后而非删除 */
+  demote?: string[]
+  note?: string
 }
 
 export interface ManifestData {
@@ -333,7 +352,7 @@ export interface ShopItemPlan {
 }
 
 export interface RuleGate {
-  id: 'sample' | 'purchasable' | 'school' | 'pure_defense' | 'support_only' | 'grant'
+  id: 'sample' | 'purchasable' | 'school' | 'pure_defense' | 'support_only' | 'grant' | 'augment'
   status: 'passed' | 'failed' | 'skipped' | 'overridden'
   reason: string
 }

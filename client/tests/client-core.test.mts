@@ -2116,3 +2116,184 @@ test('随包快照契约：bundle 必须自带 data_cutoff，且早于构建时�
     assert.equal(manifest.data_cutoff, cutoff.slice(0, 10), 'manifest 的日期必须与 bundle 的 ISO 同源')
   }
 })
+
+// ---------------------------------------------------------------------------
+// 强化互斥（augment_conflicts）：伤害类型转换 / 硬禁 / 沉底
+// ---------------------------------------------------------------------------
+
+/** 只含 Marksman 标签的英雄 → inferHeroArchetype 必然判为 ad，不受样本影响 */
+const PURE_MARKSMAN = '119'
+/** 只含 Mage 标签的英雄 → 必然判为 ap */
+const PURE_MAGE = '1'
+
+function withCoreBuild(
+  bundle: BundleData,
+  heroId: string,
+  ids: string[],
+  extra?: Partial<Record<'hero_items' | 'item_rules', unknown>>
+): BundleData {
+  return {
+    ...bundle,
+    core_builds: { ...bundle.core_builds, [heroId]: [[ids, 50000, 27500, 500]] },
+    // 清空样本，让 sample 门走 skipped，避免"低于 300 局"掩盖真正要测的门
+    hero_items: { ...bundle.hero_items, [heroId]: [] },
+    ...extra
+  } as unknown as BundleData
+}
+
+test('augment_conflicts 规则自洽：归零名单只收对应穿透装，两侧互不重叠', () => {
+  const { bundle } = loadRealBundle()
+  const table = bundle.item_rules?.augment_conflicts
+  assert.ok(table, 'item_rules 应包含 augment_conflicts')
+  assert.equal(table!['1205'].damage_type, 'magic', '1205 是「物理转魔法」')
+  assert.equal(table!['1206'].damage_type, 'phys', '1206 是「魔法转物理」')
+
+  // damage_type=magic 表示伤害已变成魔法 → 归零的是物穿；反之归零法穿。
+  // 这条对应关系写反过（把 1205 的 block 当成了法穿装），所以在这里钉死。
+  for (const [aid, deadTag] of [
+    ['1205', 'arpen'],
+    ['1206', 'mpen']
+  ] as const) {
+    const rule = table![aid]
+    const ids = [...(rule.block ?? []), ...(rule.demote ?? [])]
+    assert.ok(ids.length > 0, `${aid} 不该是空规则`)
+    for (const iid of ids) {
+      assert.ok(bundle.items[iid], `${aid} 引用了不存在的装备 ${iid}`)
+      assert.ok(
+        bundle.items[iid].t.includes(deadTag),
+        `${aid} 把 ${bundle.items[iid].n} 列为归零，但它不含 ${deadTag}，禁它没有依据`
+      )
+      assert.ok(bundle.items[iid].g >= 2000, `${aid} 只该收成装，${iid} 价格只有 ${bundle.items[iid].g}`)
+    }
+  }
+  const b1 = new Set(table!['1205'].block ?? [])
+  const b2 = new Set(table!['1206'].block ?? [])
+  assert.equal([...b1].filter((i) => b2.has(i)).length, 0, '同一件装不能被两条反向强化同时硬禁')
+  // block 与 demote 不能重叠：一件装要么归零，要么只是沉底
+  for (const aid of ['1205', '1206']) {
+    const block = new Set(table![aid].block ?? [])
+    assert.equal([...(table![aid].demote ?? [])].filter((i) => block.has(i)).length, 0, `${aid} 的 block 与 demote 重叠`)
+  }
+})
+
+test('硬禁走 augment 门且不可被本方证据推翻；敌人穿透告警改推转换后的方向', () => {
+  const { bundle } = loadRealBundle()
+  const patched = withCoreBuild(bundle, PURE_MARKSMAN, ['3036', '3031'])
+  const rule = bundle.item_rules!.augment_conflicts!['1205']
+
+  const before = pickCoreBuild(patched, PURE_MARKSMAN, [])
+  assert.ok(before.coreEntries[0].strictOk, '不选强化时，物穿装对射手应照常通过')
+  assert.equal(
+    before.coreEntries[0].gateList.some((g) => g.id === 'augment'),
+    false,
+    '没有强化时不该出现 augment 门'
+  )
+
+  const after = pickCoreBuild(patched, PURE_MARKSMAN, [], ['1205'])
+  const entry = after.coreEntries[0]
+  assert.equal(entry.strictOk, false, '选了「物理转魔法」后，物穿套装必须被拦下')
+  assert.equal(entry.overridden, false, '机制性归零不给证据翻案口子')
+  const augGate = entry.gateList.find((g) => g.id === 'augment')
+  assert.ok(augGate, '必须留下 augment 门，否则浮窗讲不清为什么被拦')
+  assert.equal(augGate!.status, 'failed')
+  assert.ok(augGate!.reason.includes('物理转魔法'), `文案要点名强化，实际：${augGate!.reason}`)
+  // 3036 在 block 名单里，3031（无尽）不在 → 后者不该被判失败
+  assert.equal(entry.gateList.filter((g) => g.id === 'augment' && g.status === 'failed').length, 1)
+  assert.ok(rule.block!.includes('3036') && !rule.block!.includes('3031'))
+
+  // 推荐路径同样不能把这件装推出来
+  resetRecommendationFatigue()
+  const advice = buildShopAdvice(patched, PURE_MARKSMAN, {
+    currentGold: 4000,
+    isDead: true,
+    respawnTimer: 15,
+    gameTime: 900,
+    ownedItemIds: [],
+    enemies: [],
+    selectedAugmentIds: ['1205'],
+    trigger: 'dead'
+  })
+  assert.ok(advice)
+  for (const plan of advice!.coreTargets) {
+    assert.equal(rule.block!.includes(plan.id), false, `被硬禁的 ${plan.name} 不该出现在推荐里`)
+  }
+})
+
+test('伤害类型转换会放行对应穿透装：射手选「物理转魔法」后法穿装从定位不符变为按强化放行', () => {
+  const { bundle } = loadRealBundle()
+  const patched = withCoreBuild(bundle, PURE_MARKSMAN, ['3135'])
+
+  const before = pickCoreBuild(patched, PURE_MARKSMAN, [])
+  const schoolBefore = before.coreEntries[0].gateList.find((g) => g.id === 'school')
+  assert.equal(schoolBefore?.status, 'failed', '原本法穿装对射手是"定位不符"')
+
+  const after = pickCoreBuild(patched, PURE_MARKSMAN, [], ['1205'])
+  const schoolAfter = after.coreEntries[0].gateList.find((g) => g.id === 'school')
+  assert.equal(
+    schoolAfter?.status,
+    'overridden',
+    '转魔法后法穿仍然生效，必须降级放行而不是继续判"定位不符"——这正是"选了转魔法却永远不推法系装"的成因'
+  )
+  assert.ok(schoolAfter!.reason.includes('物理转魔法'))
+  assert.equal(after.coreEntries[0].strictOk, true, '放行后该套应整体通过')
+
+  // 反向：法师选「魔法转物理」，物穿装同样应被放行
+  const mage = withCoreBuild(bundle, PURE_MAGE, ['3036'])
+  assert.equal(
+    pickCoreBuild(mage, PURE_MAGE, []).coreEntries[0].gateList.find((g) => g.id === 'school')?.status,
+    'failed'
+  )
+  assert.equal(
+    pickCoreBuild(mage, PURE_MAGE, [], ['1206']).coreEntries[0].gateList.find((g) => g.id === 'school')?.status,
+    'overridden'
+  )
+})
+
+test('同时选到互为反向的两条转类型强化时整组规则作废，不能把两侧穿透一起禁掉', () => {
+  const { bundle } = loadRealBundle()
+  const physDead = withCoreBuild(bundle, PURE_MARKSMAN, ['3036']) // 物穿装
+  const magicDead = withCoreBuild(bundle, PURE_MARKSMAN, ['3135']) // 法穿装
+
+  const both = ['1205', '1206']
+  // 若两条规则的 block 被合并，物穿与法穿会同时被判失败（比不处理更糟）
+  for (const patched of [physDead, magicDead]) {
+    const entry = pickCoreBuild(patched, PURE_MARKSMAN, [], both).coreEntries[0]
+    assert.equal(
+      entry.gateList.some((g) => g.id === 'augment' && g.status === 'failed'),
+      false,
+      '方向互相抵消时不该再按任一侧硬禁'
+    )
+  }
+})
+
+test('沉底只影响排序：命中 demote 的装备不挂 failed，但会让位给没被削弱的整套', () => {
+  const { bundle } = loadRealBundle()
+  const rule = bundle.item_rules!.augment_conflicts!['1205']
+  const demotedId = rule.demote![0] // 3071 黑色切割者：物穿归零但生命/技能急速仍在
+  const cleanId = '3031' // 无尽之刃：不在名单里
+
+  const patched = withCoreBuild(bundle, PURE_MARKSMAN, [demotedId])
+  const entry = pickCoreBuild(patched, PURE_MARKSMAN, [], ['1205']).coreEntries[0]
+  assert.equal(entry.demoted, true, '该套应被标记为沉底')
+  assert.equal(
+    entry.gateList.some((g) => g.id === 'augment'),
+    false,
+    'demote 不该生成 failed 门——它是排序问题，不是可用性问题'
+  )
+  assert.equal(entry.strictOk, true, '沉底的装备仍然可用')
+
+  // 两套都合规时，没被沉底的先选
+  const both = {
+    ...bundle,
+    core_builds: {
+      ...bundle.core_builds,
+      [PURE_MARKSMAN]: [
+        [[cleanId], 40000, 22600, 600], // 56.5%，更干净
+        [[demotedId], 60000, 33900, 500] // 同胜率，但含沉底装
+      ]
+    },
+    hero_items: { ...bundle.hero_items, [PURE_MARKSMAN]: [] }
+  } as unknown as BundleData
+  const pick = pickCoreBuild(both, PURE_MARKSMAN, [], ['1205'])
+  assert.equal(pick.chosenEntry?.ids[0], cleanId, '同为合规套时，沉底那套应让位')
+})

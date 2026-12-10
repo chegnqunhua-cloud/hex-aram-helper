@@ -206,6 +206,38 @@ def build_rules(bundle: dict[str, Any], ddragon_items: dict[str, Any], curated: 
     }
     pure_defense = sorted(_completed(set(pure_defense)))
 
+    # --- 6. 强化 → 装备互斥（伤害类型转换 / 硬禁 / 沉底） ---
+    # 解决的是"选完强化后，按英雄定位挑出来的装备已经失效"：例如「物理转魔法」后护甲穿透
+    # 整段归零，但 archetype_block 仍按物理位放行穿甲装。这里只做校验与透传，判定放在客户端
+    # 的 evaluateItemGates —— 选品(pickCoreBuild)与门控文案共用同一函数，避免出现
+    # "推荐了这件装、又给它挂一条禁用理由"的自相矛盾。
+    augment_conflicts: dict[str, dict[str, Any]] = {}
+    for aid, rule in (curated.get("augment_conflicts") or {}).items():
+        if aid not in augments:
+            raise SystemExit(f"augment_conflicts 引用了不存在的强化 id: {aid}")
+        damage_type = rule.get("damage_type")
+        if damage_type not in (None, "magic", "phys"):
+            raise SystemExit(f"augment_conflicts[{aid}].damage_type 只能是 magic/phys，实际 {damage_type!r}")
+        block_ids = [str(i) for i in (rule.get("block") or [])]
+        demote_ids = [str(i) for i in (rule.get("demote") or [])]
+        unknown = [i for i in block_ids + demote_ids if i not in items]
+        if unknown:
+            raise SystemExit(f"augment_conflicts[{aid}] 引用了不存在的装备 id: {unknown}")
+        # 组件与起手装不参与推荐，写进来只会让规则"看起来生效、实际永远命中不了"
+        too_cheap = [i for i in block_ids + demote_ids if int(items[i].get("g") or 0) < RECOMMEND_PRICE_FLOOR]
+        if too_cheap:
+            raise SystemExit(f"augment_conflicts[{aid}] 含非成装 id（价格<{RECOMMEND_PRICE_FLOOR}）: {too_cheap}")
+        entry: dict[str, Any] = {}
+        if damage_type:
+            entry["damage_type"] = damage_type
+        if block_ids:
+            entry["block"] = sorted(set(block_ids))
+        if demote_ids:
+            entry["demote"] = sorted(set(demote_ids))
+        if rule.get("note"):
+            entry["note"] = str(rule["note"])
+        augment_conflicts[aid] = entry
+
     unresolved = [aid for aid in grants if not grants[aid]]
 
     return {
@@ -220,6 +252,7 @@ def build_rules(bundle: dict[str, Any], ddragon_items: dict[str, Any], curated: 
         "support_only": support_only,
         "archetype_block": archetype_block,
         "grants": dict(sorted(grants.items())),
+        "augment_conflicts": dict(sorted(augment_conflicts.items())),
         "stats": {
             "items": len(items),
             "aliased": len(id_alias),
@@ -227,6 +260,7 @@ def build_rules(bundle: dict[str, Any], ddragon_items: dict[str, Any], curated: 
             "support_only": len(support_only),
             "pure_defense": len(pure_defense),
             "grants": len(grants),
+            "augment_conflicts": len(augment_conflicts),
             "schools": {k: sum(1 for s in school.values() if s == k) for k in ("ad", "ap", "tank", "support", "neutral")},
             "grants_without_target": unresolved,
         },

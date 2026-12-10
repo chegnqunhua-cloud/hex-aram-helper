@@ -318,6 +318,43 @@ interface RuleVerdict {
 }
 
 /**
+ * 已选强化带来的装备互斥视图。
+ *
+ * 与"定位门控"是两件事：定位是**推断**（可以拿本方样本推翻），强化是**机制**
+ * （转了伤害类型就是转了，样本再多也不能把护甲穿透变回有效），所以 block 永远不给 override。
+ */
+interface AugmentConflictView {
+  /** 硬禁：收益整段归零 */
+  block: Set<string>
+  /** 沉底：仍有残余价值，排到同类最后而不是删掉 */
+  demote: Set<string>
+  /** 伤害类型转到哪一侧；两侧同时存在时互相抵消，置空回到原逻辑 */
+  damageType?: 'magic' | 'phys'
+  /** 命中的强化名，用于门控文案 */
+  names: string[]
+}
+
+function resolveAugmentConflicts(bundle: BundleData, augmentIds?: string[]): AugmentConflictView {
+  const view: AugmentConflictView = { block: new Set(), demote: new Set(), names: [] }
+  const table = bundle.item_rules?.augment_conflicts
+  if (!table || !augmentIds || augmentIds.length === 0) return view
+  const directions = new Set<'magic' | 'phys'>()
+  for (const aid of augmentIds) {
+    const rule = table[aid]
+    if (!rule) continue
+    view.names.push(bundle.augments[aid]?.n ?? aid)
+    for (const id of rule.block ?? []) view.block.add(canonicalItemId(id))
+    for (const id of rule.demote ?? []) view.demote.add(canonicalItemId(id))
+    if (rule.damage_type) directions.add(rule.damage_type)
+  }
+  // 同时选了互为反向的两条（物理转魔法 + 魔法转物理）时，说不清谁覆盖谁：
+  // 整组规则一起作废，而不是把两条的 block 合并——那样会把物穿和法穿全禁掉，比不处理更糟
+  if (directions.size > 1) return { block: new Set(), demote: new Set(), names: [] }
+  if (directions.size === 1) view.damageType = [...directions][0]
+  return view
+}
+
+/**
  * 推荐门控：把"能不能推这件装"拆成可审计的几条闸门，而不是一个布尔判断。
  * 与商业竞品一致的做法——样本不足时闸门只"不判定"（skipped），不冒充"通过"。
  */
@@ -332,6 +369,8 @@ function evaluateItemGates(
     ignoreSample?: boolean
     /** 本方证据：用于把"定位不符"降级为 overridden，而不是直接拦死 */
     ownEvidence?: { games: number; wins: number; baseline: number; label: string }
+    /** 本局已选强化 id：用于伤害类型转换与强化互斥判定 */
+    activeAugmentIds?: string[]
   }
 ): RuleVerdict {
   const gates: RuleGate[] = []
@@ -344,6 +383,7 @@ function evaluateItemGates(
   const item = bundle.items[itemId]
   const rules = bundle.item_rules
   const name = item?.n ?? itemId
+  const conflict = resolveAugmentConflicts(bundle, opts?.activeAugmentIds)
   if (!item) {
     return { ok: false, gates: [{ id: 'purchasable', status: 'failed', reason: '装备表里没有这件装' }] }
   }
@@ -373,13 +413,45 @@ function evaluateItemGates(
     gates.push({ id: 'purchasable', status: 'failed', reason: `${name} 不可直接购买` })
   }
 
+  // 强化互斥：穿透归零是机制事实，不是定位推断，所以这里不给 override 口子
+  if (conflict.block.has(canonicalItemId(itemId))) {
+    return {
+      ok: false,
+      gates: [
+        {
+          id: 'augment',
+          status: 'failed',
+          reason: `已选「${conflict.names.join('、')}」，${name} 的收益已整段归零`
+        }
+      ]
+    }
+  }
+
   const blocked = rules.archetype_block?.[archetype] ?? []
   const school = rules.school?.[itemId] ?? 'neutral'
+  const itemTags = item.t ?? []
+  /**
+   * 伤害类型转了之后，原本"定位不符"的穿透装反而成立：物理英雄选了「物理转魔法」，
+   * 法穿装此前会被 archetype_block.ad 一律拦下——这就是"选了转魔法却永远不推法系装"的成因。
+   * 这里只放行**带对应穿透标签**的装，不整体翻转流派：攻击力/法强/暴击是否也跟着转
+   * 未经证实，擅自翻转会把还能用的暴击装一起禁掉。
+   */
+  const pierceRescued =
+    (conflict.damageType === 'magic' && itemTags.includes('mpen')) ||
+    (conflict.damageType === 'phys' && itemTags.includes('arpen'))
   if (blocked.includes(itemId)) {
     const ev = opts?.ownEvidence
-    // 第四态：定位不符，但本方统计明确说这条路更强 → 降级放行并写明证据。
-    // 塞拉斯（Mage+Assassin）的 AD 核心装 20,474 局 56.7% 就是这样被硬规则误杀的。
-    if (ev && evidenceOverridesArchetype(ev)) {
+    if (pierceRescued) {
+      const sideLabel = conflict.damageType === 'magic' ? '魔法' : '物理'
+      const penLabel = conflict.damageType === 'magic' ? '法术穿透' : '护甲穿透'
+      gates.push({
+        id: 'school',
+        status: 'overridden',
+        reason: `已选「${conflict.names.join('、')}」，伤害已转为${sideLabel}，${name} 的${penLabel}仍然生效，按强化放行（原定位：${ARCHETYPE_LABEL[archetype]}）`
+      })
+    } else if (ev && evidenceOverridesArchetype(ev)) {
+      // 第四态：定位不符，但本方统计明确说这条路更强 → 降级放行并写明证据。
+      // 塞拉斯（Mage+Assassin）的 AD 核心装 20,474 局 56.7% 就是这样被硬规则误杀的。
       gates.push({
         id: 'school',
         status: 'overridden',
@@ -620,7 +692,8 @@ function findBestItemByTag(
   tag: string,
   archetype: HeroArchetype,
   ownedSet: Set<string>,
-  isFatigued: (itemId: string) => boolean = () => false
+  isFatigued: (itemId: string) => boolean = () => false,
+  activeAugmentIds?: string[]
 ): string | null {
   const heroTags = bundle.heroes[heroId]?.tags ?? []
   // 1. Prefer hero's own proven high-winrate items containing the tag
@@ -629,7 +702,7 @@ function findBestItemByTag(
       if (games < MIN_RECOMMEND_GAMES || hasItem(ownedSet, iid)) return false
       const it = bundle.items[iid]
       if (!it || it.g < 2000 || !it.t.includes(tag)) return false
-      return evaluateItemGates(bundle, iid, archetype, heroTags, games).ok
+      return evaluateItemGates(bundle, iid, archetype, heroTags, games, { activeAugmentIds }).ok
     })
     .map(([iid, games, wins]) => ({ iid, score: wilsonLower(wins, games) }))
     .sort((a, b) => b.score - a.score)
@@ -646,7 +719,7 @@ function findBestItemByTag(
         it.g >= 2000 &&
         !hasItem(ownedSet, iid) &&
         it.t.includes(tag) &&
-        evaluateItemGates(bundle, iid, archetype, heroTags, undefined).ok &&
+        evaluateItemGates(bundle, iid, archetype, heroTags, undefined, { activeAugmentIds }).ok &&
         // 破盾装（巨蛇之牙）也带 arpen，但它只克护盾，价格又最低，会在“穿甲”请求里
         // 因为按价格升序排序而常年排第一。这里把它排除，除非请求的就是破盾。
         !(it.t.includes('sb') && tag !== 'sb')
@@ -716,7 +789,8 @@ function planDamageTierRewrite(
   ownedItemIds: string[],
   read: EnemyDamageRead | null,
   ownedSet: Set<string>,
-  isFatigued: (id: string) => boolean
+  isFatigued: (id: string) => boolean,
+  activeAugmentIds?: string[]
 ): { ids: string[]; note?: string; rewrite?: EnemyDamageRead['rewrite'] } {
   if (!read || read.tier === 'mixed') return { ids: coreIds }
   const lopsided =
@@ -747,7 +821,7 @@ function planDamageTierRewrite(
     if (slotItem && slotItem.t.includes(tag)) return { ids: coreIds }
   }
 
-  const best = findBestItemByTag(bundle, heroId, tag, archetype, ownedSet, isFatigued)
+  const best = findBestItemByTag(bundle, heroId, tag, archetype, ownedSet, isFatigued, activeAugmentIds)
   if (!best) return { ids: coreIds }
   const bestItem = bundle.items[best]
   if (!bestItem || bestItem.g < COMPLETED_ITEM_GOLD || hasItem(ownedSet, best)) return { ids: coreIds }
@@ -794,11 +868,13 @@ function evaluateCounterAlerts(
   ownedItemIds: string[],
   currentGold: number,
   enemies: LiveEnemyPlayer[],
-  isFatigued: (itemId: string) => boolean = () => false
+  isFatigued: (itemId: string) => boolean = () => false,
+  activeAugmentIds?: string[]
 ): CounterAlert[] {
   if (enemies.length === 0) return []
   const ownedSet = new Set(ownedItemIds.map(canonicalItemId))
   const archetype = inferHeroArchetype(bundle, heroId)
+  const conflict = resolveAugmentConflicts(bundle, activeAugmentIds)
 
   let healItemCount = 0
   let apEnemies = 0
@@ -846,7 +922,7 @@ function evaluateCounterAlerts(
 
   // 1. Heavy healing / lifesteal -> Grievous Wounds (gw)
   if ((healItemCount >= 2 || (healItemCount >= 1 && supportEnemies >= 1)) && !playerAlreadyHasTag(bundle, ownedItemIds, 'gw')) {
-    const gwId = findBestItemByTag(bundle, heroId, 'gw', archetype, ownedSet, isFatigued)
+    const gwId = findBestItemByTag(bundle, heroId, 'gw', archetype, ownedSet, isFatigued, activeAugmentIds)
     const plan = gwId ? computeItemPurchasePlan(bundle, gwId, ownedItemIds, currentGold, 'counter', '压制敌方吸血/回复') : null
     if (plan) {
       alerts.push({
@@ -862,7 +938,7 @@ function evaluateCounterAlerts(
 
   // 2. Heavy AP -> Magic Resist (mr)
   if (apEnemies >= 3 && !playerAlreadyHasTag(bundle, ownedItemIds, 'mr')) {
-    const mrId = findBestItemByTag(bundle, heroId, 'mr', archetype, ownedSet, isFatigued)
+    const mrId = findBestItemByTag(bundle, heroId, 'mr', archetype, ownedSet, isFatigued, activeAugmentIds)
     const plan = mrId ? computeItemPurchasePlan(bundle, mrId, ownedItemIds, currentGold, 'counter', '对抗敌方多法系爆发') : null
     if (plan) {
       alerts.push({
@@ -877,7 +953,7 @@ function evaluateCounterAlerts(
 
   // 3. Heavy AD -> Armor (arm)
   if (adEnemies >= 3 && !playerAlreadyHasTag(bundle, ownedItemIds, 'arm')) {
-    const armId = findBestItemByTag(bundle, heroId, 'arm', archetype, ownedSet, isFatigued)
+    const armId = findBestItemByTag(bundle, heroId, 'arm', archetype, ownedSet, isFatigued, activeAugmentIds)
     const plan = armId ? computeItemPurchasePlan(bundle, armId, ownedItemIds, currentGold, 'counter', '对抗敌方多物理输出') : null
     if (plan) {
       alerts.push({
@@ -894,16 +970,27 @@ function evaluateCounterAlerts(
   if ((tankEnemies >= 2 || enemyArmorItems >= 3) && archetype !== 'tank') {
     // 定位推断只作为首选；若英雄自身数据不支持该穿透类型，就换用它能打的另一种，
     // 避免给法系英雄推穿甲装（阿狸/菲兹这类定位容易被标签噪声带偏）。
-    const preferred = archetype === 'ap' ? 'mpen' : 'arpen'
+    // 伤害类型被强化改写时穿透必须跟着改写：转了魔法还去推穿甲，推的就是一件归零的装。
+    // 这种情况下也不再退回"英雄数据支持的另一种穿透"——数据不支持才是正常的。
+    const preferred =
+      conflict.damageType === 'magic'
+        ? 'mpen'
+        : conflict.damageType === 'phys'
+          ? 'arpen'
+          : archetype === 'ap'
+            ? 'mpen'
+            : 'arpen'
     const alternative = preferred === 'mpen' ? 'arpen' : 'mpen'
-    const penTag = heroSupportsTag(bundle, heroId, preferred)
+    const penTag = conflict.damageType
       ? preferred
-      : heroSupportsTag(bundle, heroId, alternative)
-        ? alternative
-        : preferred
+      : heroSupportsTag(bundle, heroId, preferred)
+        ? preferred
+        : heroSupportsTag(bundle, heroId, alternative)
+          ? alternative
+          : preferred
     const isMagicPen = penTag === 'mpen'
     if (!playerAlreadyHasTag(bundle, ownedItemIds, penTag)) {
-      const penId = findBestItemByTag(bundle, heroId, penTag, archetype, ownedSet, isFatigued)
+      const penId = findBestItemByTag(bundle, heroId, penTag, archetype, ownedSet, isFatigued, activeAugmentIds)
       const plan = penId
         ? computeItemPurchasePlan(
             bundle,
@@ -928,7 +1015,7 @@ function evaluateCounterAlerts(
 
   // 5. Heavy shields (AD / Assassin) -> Shield Break (sb)
   if (supportEnemies >= 2 && archetype === 'ad' && !playerAlreadyHasTag(bundle, ownedItemIds, 'sb')) {
-    const sbId = findBestItemByTag(bundle, heroId, 'sb', archetype, ownedSet, isFatigued)
+    const sbId = findBestItemByTag(bundle, heroId, 'sb', archetype, ownedSet, isFatigued, activeAugmentIds)
     const plan = sbId ? computeItemPurchasePlan(bundle, sbId, ownedItemIds, currentGold, 'counter', '克制敌方双盾辅助') : null
     if (plan) {
       alerts.push({
@@ -965,7 +1052,8 @@ export function pickFallbackTargets(
   heroTags: string[],
   ownedSet: Set<string>,
   ownedHasBoots: boolean,
-  seen: Set<string>
+  seen: Set<string>,
+  activeAugmentIds?: string[]
 ): FallbackTarget[] {
   const out: FallbackTarget[] = []
   const usable = (iid: string): boolean => {
@@ -980,7 +1068,7 @@ export function pickFallbackTargets(
   const own = (bundle.hero_items[heroId] ?? [])
     .filter(([iid, games]) => games >= 50 && usable(iid))
     .filter(([iid]) =>
-      evaluateItemGates(bundle, iid, archetype, heroTags, undefined, { ignoreSample: true }).ok
+      evaluateItemGates(bundle, iid, archetype, heroTags, undefined, { ignoreSample: true, activeAugmentIds }).ok
     )
   for (const [iid] of own) {
     if (out.length >= 3) break
@@ -1033,6 +1121,8 @@ export interface CoreBuildEntry {
   pickRate: number
   strictOk: boolean
   overridden: boolean
+  /** 该套里含被强化"沉底"的装备：不删，只在同等条件下让位 */
+  demoted?: boolean
   gateList: RuleGate[]
   /** 该套胜率的 Wilson 下界：选品用它而不是点估计，避免把 1000 局的高胜率小众套推到第一 */
   wilsonLower: number
@@ -1055,7 +1145,12 @@ export interface CoreBuildPick {
  * 现在改为：先按"已拥有装备的重合度"（延续玩家已走的方向），再按 Wilson 下界、
  * 最后按样本量。下界口径会自然把"小样本高胜率"和"大样本略低"拉开差距。
  */
-export function pickCoreBuild(bundle: BundleData, heroId: string, ownedItemIds: string[]): CoreBuildPick {
+export function pickCoreBuild(
+  bundle: BundleData,
+  heroId: string,
+  ownedItemIds: string[],
+  activeAugmentIds?: string[]
+): CoreBuildPick {
   const hero = bundle.heroes[heroId]
   const coreList = bundle.core_builds[heroId] ?? []
   if (!hero || coreList.length === 0) {
@@ -1065,10 +1160,13 @@ export function pickCoreBuild(bundle: BundleData, heroId: string, ownedItemIds: 
   const heroTags = hero.tags ?? []
   const ownedSet = new Set(ownedItemIds.map(canonicalItemId))
   const heroWR = hero.g > 0 ? hero.w / hero.g : 0
+  const conflict = resolveAugmentConflicts(bundle, activeAugmentIds)
 
   const coreEntries: CoreBuildEntry[] = coreList.map(([ids, games, wins, pickBps]) => {
     const verdicts = ids.map((id) =>
-      evaluateItemGates(bundle, id, archetype, heroTags, heroItemGames(bundle, heroId, id))
+      evaluateItemGates(bundle, id, archetype, heroTags, heroItemGames(bundle, heroId, id), {
+        activeAugmentIds
+      })
     )
     return {
       ids,
@@ -1077,6 +1175,7 @@ export function pickCoreBuild(bundle: BundleData, heroId: string, ownedItemIds: 
       pickRate: (pickBps ?? 0) / 10000,
       strictOk: ids.length > 0 && verdicts.every((v) => v.ok),
       overridden: false,
+      demoted: ids.some((id) => conflict.demote.has(canonicalItemId(id))),
       gateList: verdicts.flatMap((v) => v.gates),
       wilsonLower: wilsonLower(wins, games)
     }
@@ -1104,7 +1203,12 @@ export function pickCoreBuild(bundle: BundleData, heroId: string, ownedItemIds: 
   const overlap = (ids: string[]): number => ids.filter((id) => hasItem(ownedSet, id)).length
   const passing = coreEntries.filter((e) => e.strictOk || e.overridden)
   const ranked = [...passing].sort(
-    (a, b) => overlap(b.ids) - overlap(a.ids) || b.wilsonLower - a.wilsonLower || b.games - a.games
+    (a, b) =>
+      // 命中"沉底"的强化互斥时排在最后：不删，但让没被削弱的整套优先
+      Number(a.demoted ?? false) - Number(b.demoted ?? false) ||
+      overlap(b.ids) - overlap(a.ids) ||
+      b.wilsonLower - a.wilsonLower ||
+      b.games - a.games
   )
   const chosenEntry = ranked[0]
   const coreOwnEvidence = chosenEntry?.overridden
@@ -1159,6 +1263,11 @@ export function buildShopAdvice(
     selectedAugments.push({ id: aid, name: aug.n, rarity: aug.r, round: 1 })
   }
 
+  // 强化互斥视图：每次推荐只解析一次，选品、门控、排序共用同一次结果
+  const activeAugmentIds = selectedAugments.map((a) => a.id)
+  const augmentConflict = resolveAugmentConflicts(bundle, activeAugmentIds)
+  const isDemoted = (id: string): boolean => augmentConflict.demote.has(canonicalItemId(id))
+
   // 优先级 0：「升级：X」「任务：X」类强化 → 直接指定目标装备，不看样本、不过定位门控
   const heroTags = hero.tags ?? []
   const grantedTargets: Array<{ id: string; reason: string }> = []
@@ -1192,7 +1301,7 @@ export function buildShopAdvice(
       if (games < MIN_RECOMMEND_GAMES) continue
       const it = bundle.items[iid]
       if (!it || it.g < 2000) continue
-      if (!evaluateItemGates(bundle, iid, archetype, heroTags, games).ok) continue
+      if (!evaluateItemGates(bundle, iid, archetype, heroTags, games, { activeAugmentIds }).ok) continue
       const cid = canonicalItemId(iid)
       if (hasItem(ownedSet, cid)) continue
       if (ownedHasBoots && it.t.includes('boots')) continue
@@ -1222,7 +1331,7 @@ export function buildShopAdvice(
   // 降级为 overridden 保留它——否则会像塞拉斯那样，把 20,474 局 56.7% 的 AD 核心装换成
   // 9,067 局 52.7% 的 AP 套；也会像赛娜那样，三套核心装全卡在"法系装"上而永远没有推荐。
   const { coreEntries, chosenEntry, chosenCore, baselineWR, baselineLabel, coreOwnEvidence } =
-    pickCoreBuild(bundle, heroId, opts.ownedItemIds)
+    pickCoreBuild(bundle, heroId, opts.ownedItemIds, activeAugmentIds)
 
   // 敌方伤害三档 → 可能改写核心装第 3 件（估算是常态，本地实测样本够才会掺真值）
   const notes: string[] = []
@@ -1235,7 +1344,8 @@ export function buildShopAdvice(
     opts.ownedItemIds,
     damageRead,
     ownedSet,
-    isFatigued
+    isFatigued,
+    activeAugmentIds
   )
   const coreForPlan = tierPlan.ids
   if (damageRead && tierPlan.rewrite) {
@@ -1273,7 +1383,12 @@ export function buildShopAdvice(
     })
   }
   let corePickAssigned = false
-  for (const id of coreForPlan) {
+  // 被强化"沉底"的装备排到核心装末尾：不是删掉，而是把没被削弱的先推出去
+  const coreOrdered = [
+    ...coreForPlan.filter((id) => !isDemoted(id)),
+    ...coreForPlan.filter((id) => isDemoted(id))
+  ]
+  for (const id of coreOrdered) {
     const cid = canonicalItemId(id)
     if (seen.has(cid) || hasItem(ownedSet, cid) || !bundle.items[id]) continue
     if (ownedHasBoots && bundle.items[id].t.includes('boots')) continue
@@ -1292,15 +1407,17 @@ export function buildShopAdvice(
     if (games < MIN_RECOMMEND_GAMES) return false
     const it = bundle.items[id]
     if (!it || it.g < 2000) return false
-    if (!evaluateItemGates(bundle, id, archetype, heroTags, games).ok) return false
+    if (!evaluateItemGates(bundle, id, archetype, heroTags, games, { activeAugmentIds }).ok) return false
     const cid = canonicalItemId(id)
     if (seen.has(cid) || hasItem(ownedSet, cid)) return false
     if (ownedHasBoots && it.t.includes('boots')) return false
     return true
   })
   const popularOrdered = [
-    ...popularRows.filter(([id]) => !isFatigued(id)),
-    ...popularRows.filter(([id]) => isFatigued(id))
+    ...popularRows.filter(([id]) => !isDemoted(id) && !isFatigued(id)),
+    ...popularRows.filter(([id]) => !isDemoted(id) && isFatigued(id)),
+    ...popularRows.filter(([id]) => isDemoted(id) && !isFatigued(id)),
+    ...popularRows.filter(([id]) => isDemoted(id) && isFatigued(id))
   ]
   for (const [id] of popularOrdered) {
     if (targetIds.length >= 3) break
@@ -1323,11 +1440,14 @@ export function buildShopAdvice(
       plan.controlWinRate = t.synergy.controlWinRate
     }
     if (t.pickRate !== undefined) plan.pickRate = t.pickRate
-    const gateOpts = t.granted
-      ? { grantReason: t.reason ?? '由已选强化直接指定' }
-      : t.ownEvidence
-        ? { ownEvidence: t.ownEvidence }
-        : undefined
+    const gateOpts = {
+      activeAugmentIds,
+      ...(t.granted
+        ? { grantReason: t.reason ?? '由已选强化直接指定' }
+        : t.ownEvidence
+          ? { ownEvidence: t.ownEvidence }
+          : {})
+    }
     plan.gates = evaluateItemGates(
       bundle,
       t.id,
@@ -1341,7 +1461,16 @@ export function buildShopAdvice(
 
   // 空结果兜底：门控把候选全拦光时不能静默返回 0 条，要逐级降级并说明原因。
   if (coreTargets.length === 0) {
-    const relaxed = pickFallbackTargets(bundle, heroId, archetype, heroTags, ownedSet, ownedHasBoots, seen)
+    const relaxed = pickFallbackTargets(
+      bundle,
+      heroId,
+      archetype,
+      heroTags,
+      ownedSet,
+      ownedHasBoots,
+      seen,
+      activeAugmentIds
+    )
     for (const t of relaxed.slice(0, 3)) {
       const plan = computeItemPurchasePlan(bundle, t.id, opts.ownedItemIds, opts.currentGold, t.source, t.reason)
       if (!plan) continue
@@ -1352,7 +1481,7 @@ export function buildShopAdvice(
         archetype,
         heroTags,
         heroItemGames(bundle, heroId, t.id),
-        { ignoreSample: !t.hasSample }
+        { ignoreSample: !t.hasSample, activeAugmentIds }
       ).gates
       coreTargets.push(plan)
     }
@@ -1371,13 +1500,16 @@ export function buildShopAdvice(
     opts.ownedItemIds,
     opts.currentGold,
     opts.enemies,
-    isFatigued
+    isFatigued,
+    activeAugmentIds
   )
   for (const alert of counterAlerts) {
     attachSample(bundle, heroId, alert.primaryItem)
     if (alert.quickComponent) attachSample(bundle, heroId, alert.quickComponent)
     const sample = heroItemGames(bundle, heroId, alert.primaryItem.id)
-    alert.primaryItem.gates = evaluateItemGates(bundle, alert.primaryItem.id, archetype, heroTags, sample).gates
+    alert.primaryItem.gates = evaluateItemGates(bundle, alert.primaryItem.id, archetype, heroTags, sample, {
+      activeAugmentIds
+    }).gates
   }
 
   markShown(heroId, opts.recommendationSessionId, [

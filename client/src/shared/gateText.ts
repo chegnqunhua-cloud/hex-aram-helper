@@ -11,7 +11,8 @@ const GATE_LABEL: Record<RuleGate['id'], string> = {
   school: '定位',
   pure_defense: '混装',
   support_only: '辅助位',
-  grant: '强化指定'
+  grant: '强化指定',
+  augment: '强化互斥'
 }
 
 const STATUS_LABEL: Record<RuleGate['status'], string> = {
