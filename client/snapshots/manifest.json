@@ -20,8 +20,8 @@
   },
   "item_rules": {
     "file": "item_rules.json",
-    "sha256": "973d1ad425f555a159cc5cd4d3c9a1b183137fc42cf1bfd9c922abca553afedb",
-    "bytes": 9891,
+    "sha256": "f14b7222e6a88e9cc679a84640229ff7170cc53d79b8497bd98504c42770a461",
+    "bytes": 10124,
     "rules_version": "16.23.2",
     "patch": "16.23"
   }
