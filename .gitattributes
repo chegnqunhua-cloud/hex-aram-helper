@@ -1,0 +1,3 @@
+# Snapshot artifacts are hashed byte-for-byte; keep their line endings stable on Windows.
+client/snapshots/** text eol=lf
+data-pipeline/dist/** text eol=lf

@@ -1,0 +1,72 @@
+name: Daily Offline Data Pack Release
+
+on:
+  schedule:
+    # 每日 UTC 20:00（北京时间次日 04:00）自动拉取最新上游数据并构建发布包
+    - cron: '0 20 * * *'
+  workflow_dispatch:
+    inputs:
+      latest_client_version:
+        description: 'Latest client version advertised in manifest.json'
+        required: false
+        default: '0.1.0'
+      min_client_version:
+        description: 'Minimum compatible client version'
+        required: false
+        default: '0.1.0'
+      client_download_url:
+        description: 'Optional HTTPS download URL for client release'
+        required: false
+        default: 'https://github.com/chegnqunhua-cloud/hex-aram-helper/releases/latest'
+
+permissions:
+  contents: write
+
+jobs:
+  build-and-publish-data:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Fetch upstream data sources
+        run: python -X utf8 data-pipeline/fetch_sources.py
+
+      - name: Build offline bundle & manifest
+        env:
+          HEX_MIN_CLIENT_VERSION: ${{ inputs.min_client_version || '0.1.0' }}
+          HEX_LATEST_CLIENT_VERSION: ${{ inputs.latest_client_version || '0.1.0' }}
+          HEX_CLIENT_DOWNLOAD_URL: ${{ inputs.client_download_url || 'https://github.com/chegnqunhua-cloud/hex-aram-helper/releases/latest' }}
+        run: python -X utf8 data-pipeline/build_bundle.py
+
+      - name: Build item rules (best-effort on new patch before curated review)
+        continue-on-error: true
+        run: python -X utf8 data-pipeline/build_item_rules.py
+
+      - name: Run pipeline contract & math tests
+        run: python -X utf8 -m unittest discover -s data-pipeline/tests -v
+
+      - name: Publish rolling data-latest release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          shopt -s nullglob
+          FILES=(
+            data-pipeline/dist/manifest.json
+            data-pipeline/dist/bundle_*.json
+            data-pipeline/dist/aliases.json
+            data-pipeline/dist/sha256sum.txt
+          )
+          if [ -f data-pipeline/dist/item_rules.json ]; then
+            FILES+=(data-pipeline/dist/item_rules.json)
+          fi
+          gh release delete data-latest -y || true
+          gh release create data-latest "${FILES[@]}" \
+            --title "Offline Data Pack (Latest)" \
+            --notes "Automated daily build from data-pipeline (CC BY-NC 4.0 upstream stats)." \
+            --prerelease=false

@@ -1,0 +1,2266 @@
+{
+  "branch": "main",
+  "root_entries": [
+    ".gitattributes (file)",
+    "AGENTS.md (file)",
+    "DATA-SOURCES-16.21-prehotfix.md (file)",
+    "DATA-SOURCES-16.21.md (file)",
+    "DATA-SOURCES-16.22.md (file)",
+    "DATA-SOURCES-16.23.md (file)",
+    "LICENSE (file)",
+    "README.md (file)",
+    "index.json (file)",
+    "latest.json (file)",
+    "patches (dir)"
+  ],
+  "latest": {
+    "bands": true,
+    "files": {
+      "augments.json": {
+        "sha256": "3d412dc4a3420432ff28c3439193f2c2f940b398ce5f08970ebfe3412b5da421",
+        "size": 14908
+      },
+      "bands/casual/hero_augments.json": {
+        "sha256": "a7c58f7f4ae378f4cb3b54f62c7c98e6ac831daf1f60ae623eecd7398a81c1b8",
+        "size": 2457105
+      },
+      "bands/casual/hero_spells.json": {
+        "sha256": "f4d73e4cdd5c747ec084b136d9907081f71128c37a05475322874ea93773a2ac",
+        "size": 440551
+      },
+      "bands/casual/heroes.json": {
+        "sha256": "29c5e827713a282176dc5ea8d56519d5601c3fef1d8e4298ee924314da818ab6",
+        "size": 32110
+      },
+      "bands/high/hero_augments.json": {
+        "sha256": "e0a5c6f3252981e33f4604098b37c469e3c540513c703df2c2b62eeb7defde59",
+        "size": 2334329
+      },
+      "bands/high/hero_spells.json": {
+        "sha256": "684bf6e81052926b180bb71df955702123ef30787c2cac6f3a7f461943e08633",
+        "size": 276591
+      },
+      "bands/high/heroes.json": {
+        "sha256": "333fdc4e9bcfa57bac332dd1e1c6e4373533948ce49a9dcdc18bad0f5e9ca28d",
+        "size": 31863
+      },
+      "bands/mid/hero_augments.json": {
+        "sha256": "6453e3267a81037da725896d8383d68e8b5cb532200362fe822559ebedc069e4",
+        "size": 2433092
+      },
+      "bands/mid/hero_spells.json": {
+        "sha256": "f3a6fa3da70d254b45e4d1ca9cc5b6ec6e28409d697d692f607fae74f6c7f8fc",
+        "size": 385485
+      },
+      "bands/mid/heroes.json": {
+        "sha256": "35a67bdfe00d7d08f4ec176b12e956f0000b1ee28e9678195ee0a029280e0908",
+        "size": 32075
+      },
+      "bands/top/hero_augments.json": {
+        "sha256": "e0a5c6f3252981e33f4604098b37c469e3c540513c703df2c2b62eeb7defde59",
+        "size": 2334329
+      },
+      "bands/top/hero_spells.json": {
+        "sha256": "684bf6e81052926b180bb71df955702123ef30787c2cac6f3a7f461943e08633",
+        "size": 276591
+      },
+      "bands/top/heroes.json": {
+        "sha256": "333fdc4e9bcfa57bac332dd1e1c6e4373533948ce49a9dcdc18bad0f5e9ca28d",
+        "size": 31863
+      },
+      "core_builds.json": {
+        "sha256": "2df35d156fa9e807b850b0763e85eec50056cb155091a99a830a4290df3b98b1",
+        "size": 94457
+      },
+      "equipment_heroes.json": {
+        "sha256": "a9241dedf5379c25b89ffbf7511d03b1126324aef608fa4a5004347886170da8",
+        "size": 16888
+      },
+      "equipment_recommendation_heroes.json": {
+        "sha256": "769b93ada3516b67af76c1534b6309f91733b4f13831af42f3b196978414c614",
+        "size": 16808
+      },
+      "hero_augment_items.json": {
+        "sha256": "8f42c9f93bb9cb442f60bb35ebccec45b370e199d6ddc160f40d7ee8dd4ab404",
+        "size": 155099
+      },
+      "hero_augments.json": {
+        "sha256": "2a94fa743cc16357f8102c96ea1bf6b533e252df3e569bbcdf82ccbb6fe60399",
+        "size": 2527868
+      },
+      "hero_item_holdings.json": {
+        "sha256": "cfbefc6c47d29272c493321db75c1bc199dabba6fb9b808f7797a0eae9b182b9",
+        "size": 3263883
+      },
+      "hero_item_recommendations.json": {
+        "sha256": "b05cae496fe9364fa0bdd06243581cc0c239daeaab85bfe71f7e918111dac245",
+        "size": 1810660
+      },
+      "hero_items.json": {
+        "sha256": "b05cae496fe9364fa0bdd06243581cc0c239daeaab85bfe71f7e918111dac245",
+        "size": 1810660
+      },
+      "hero_items_raw.json": {
+        "sha256": "0a6a6406204ad4fe5147320882e55a1f5fd08ce42bb0bbced64ab149a1493ed8",
+        "size": 1925663
+      },
+      "hero_spells.json": {
+        "sha256": "d17207eb2918ad260ebb513f5368f88d0150491a51065336d3b0891a7dda742b",
+        "size": 458518
+      },
+      "heroes.json": {
+        "sha256": "9a10009fa20c87759c09d518c7483482bf8332ce9e78b88f6072e6fb5204da7d",
+        "size": 32255
+      },
+      "item_metadata.json": {
+        "sha256": "fabb404c1cf2dfffe0f61c78b98f48be1924bd1bfdabf5fb7a7d1d0dc7f93795",
+        "size": 69831
+      },
+      "meta.json": {
+        "sha256": "886ad573b10c50abab048f564c305284bfc5f9d1cbee393b6b6f8225ad74f5e9",
+        "size": 10017
+      }
+    },
+    "matches": 35856464,
+    "matches_detail": {
+      "collected": 37939162,
+      "excluded": 2082698,
+      "valid": 35856464,
+      "validity_rule": "对局时长240至14400秒、截止前正常结束（GameComplete）、非私人对局；10名不同真人、无电脑、两队各5人且队内胜负一致，共5胜5负；数据不全的对局不计"
+    },
+    "mode": "normal",
+    "mode_label": "常规",
+    "patch": "16.23",
+    "path": "patches/16.23/normal",
+    "schema_version": 1,
+    "seq": 24,
+    "snapshot_at": "2026-12-01T18:00:00+08:00",
+    "window": {
+      "end_exclusive": "2026-12-01T18:00:00+08:00",
+      "periods": null,
+      "start": "2026-11-24T17:00:00.004+08:00",
+      "time_field": "北京时间，以开局及结束时间限定。"
+    }
+  },
+  "resolved_base_dir": "patches/16.23/normal",
+  "dir_listing": [
+    "augments.json (file)",
+    "bands (dir)",
+    "core_builds.json (file)",
+    "equipment_heroes.json (file)",
+    "equipment_recommendation_heroes.json (file)",
+    "hero_augment_items.json (file)",
+    "hero_augments.csv (file)",
+    "hero_augments.json (file)",
+    "hero_item_holdings.json (file)",
+    "hero_item_recommendations.json (file)",
+    "hero_items.json (file)",
+    "hero_items_raw.json (file)",
+    "hero_spells.json (file)",
+    "heroes.csv (file)",
+    "heroes.json (file)",
+    "item_metadata.json (file)",
+    "meta.json (file)"
+  ],
+  "patch_dirs": [
+    "16.19",
+    "16.20",
+    "16.21-pbe",
+    "16.21-prehotfix",
+    "16.21",
+    "16.22",
+    "16.23"
+  ],
+  "extra_files": {
+    "augments.json": "len=237"
+  },
+  "meta": {
+    "augment_exposure": "对局结束时持有；同一玩家六个槽位去重，任意槽位持有即计入",
+    "bands": {
+      "bands": {
+        "casual": {
+          "hero_participations": 162146102,
+          "label": "娱乐",
+          "max_score_exclusive": 1600
+        },
+        "high": {
+          "hero_participations": 27725771,
+          "label": "前5%",
+          "min_score": 2400
+        },
+        "mid": {
+          "hero_participations": 133142599,
+          "label": "中分",
+          "max_score_exclusive": 2400,
+          "min_score": 1600
+        },
+        "top": {
+          "alias_of": "high",
+          "hero_participations": 27725771
+        }
+      },
+      "independently_strength_validated": false,
+      "method": "partition-fixed30-f-display-v1",
+      "minimum_30day_games": 31,
+      "note": "分段按玩家所在区的冻结显示分，不是官方段位；只计该段玩家自己的出场。",
+      "retrospective_buckets": true,
+      "score_as_of": "2026-11-29T15:00:00+08:00",
+      "unsegmented_participations": 35550168
+    },
+    "builds": [
+      "16.23.840.6595",
+      "16.23.839.6851"
+    ],
+    "components": {
+      "augments": "same-window",
+      "destiny": {
+        "baseline": "same hero all valid >=240s",
+        "builds": [
+          "16.23.840.6595",
+          "16.23.839.6851"
+        ],
+        "end_exclusive": "2026-12-01T18:00:00+08:00",
+        "excluded_coexisting_augment_ids": [
+          1134,
+          1152,
+          1154,
+          1156,
+          1317,
+          1318,
+          1319,
+          1320,
+          1336,
+          1337,
+          1338,
+          1340,
+          1343,
+          1361,
+          1379,
+          1411,
+          1996,
+          2140,
+          2141,
+          2143,
+          2157,
+          3049,
+          3150,
+          7001,
+          7007,
+          7009
+        ],
+        "file": "hero_augment_items.json",
+        "format": "item_list",
+        "minimum_duration_s": 300,
+        "minimum_games": 1000,
+        "minimum_share": 0.02,
+        "ranking": "per-hero curated eligible items (max 3, listed order); raw win rate and delta vs the hero overall record",
+        "record": "first legendary_items record",
+        "share_denominator": "all Destiny holders in the selected hero or style",
+        "smoothing": false,
+        "style_labels": "per item, not displayed",
+        "updated_this_release": true
+      },
+      "equipment_holdings": "same-window",
+      "heroes": "same-window",
+      "summoner_spells": "same-window"
+    },
+    "equipment": {
+      "bands": [
+        "all"
+      ],
+      "core_table": "core_builds.json",
+      "denominator": "equipment_heroes.json",
+      "excluded_augment_ids": [
+        1134,
+        1152,
+        1154,
+        1156,
+        1317,
+        1318,
+        1319,
+        1320,
+        1336,
+        1337,
+        1338,
+        1340,
+        1343,
+        1361,
+        1379,
+        1411,
+        1996,
+        2140,
+        2141,
+        2143,
+        2157,
+        3049,
+        3081,
+        3150,
+        7001,
+        7007,
+        7009
+      ],
+      "exclusion_unit": "only the participant holding any excluded augment in final six slots",
+      "minimum_duration_s": 300,
+      "raw_ids_preserved": true,
+      "recommendation_denominator": "equipment_recommendation_heroes.json",
+      "recommendation_participations": 240095226,
+      "recommendation_table": "hero_item_recommendations.json",
+      "tables": {
+        "hero_item_holdings.json": "全部装备（原始ID）",
+        "hero_items.json": "排除装备干扰后的普通成装统计",
+        "hero_items_raw.json": "原口径成装持有审计"
+      },
+      "valid_matches": 35802428
+    },
+    "excluded_augments": {
+      "1337": "任务完成后替换成其他强化，结算持有有偏差",
+      "3176": "五杀摇滚通用记录标记，不是常规可选强化"
+    },
+    "files": {
+      "augments.json": "3d412dc4a3420432ff28c3439193f2c2f940b398ce5f08970ebfe3412b5da421",
+      "bands/casual/hero_augments.csv": "23943c08a1a14ce50131b5a84d30ec73551352426f68eb8d9c12e07a1e5b7aa8",
+      "bands/casual/hero_augments.json": "a7c58f7f4ae378f4cb3b54f62c7c98e6ac831daf1f60ae623eecd7398a81c1b8",
+      "bands/casual/hero_spells.json": "f4d73e4cdd5c747ec084b136d9907081f71128c37a05475322874ea93773a2ac",
+      "bands/casual/heroes.csv": "f6325c32f5a7aca111af2f61b5849b580e68d2016f0644636792a10ae1e14e5c",
+      "bands/casual/heroes.json": "29c5e827713a282176dc5ea8d56519d5601c3fef1d8e4298ee924314da818ab6",
+      "bands/high/hero_augments.csv": "b10d6ae70e2e838f214cc45aebec54aaa7b095d722757cff0b56b33ca78f14ac",
+      "bands/high/hero_augments.json": "e0a5c6f3252981e33f4604098b37c469e3c540513c703df2c2b62eeb7defde59",
+      "bands/high/hero_spells.json": "684bf6e81052926b180bb71df955702123ef30787c2cac6f3a7f461943e08633",
+      "bands/high/heroes.csv": "f6a249d9a2fa9b665609f53a006037ab5bb757fed1aaeaac1b379f8a2a1145d2",
+      "bands/high/heroes.json": "333fdc4e9bcfa57bac332dd1e1c6e4373533948ce49a9dcdc18bad0f5e9ca28d",
+      "bands/mid/hero_augments.csv": "01f258570e65ef4e4037b0836fe6b744ee4f49ae8bdb0380c5fa6c6a62760948",
+      "bands/mid/hero_augments.json": "6453e3267a81037da725896d8383d68e8b5cb532200362fe822559ebedc069e4",
+      "bands/mid/hero_spells.json": "f3a6fa3da70d254b45e4d1ca9cc5b6ec6e28409d697d692f607fae74f6c7f8fc",
+      "bands/mid/heroes.csv": "5d2592b7f5cef26d9e498a192d46b7ad03fcaeef06c13053d2a67dc65e1e1c01",
+      "bands/mid/heroes.json": "35a67bdfe00d7d08f4ec176b12e956f0000b1ee28e9678195ee0a029280e0908",
+      "bands/top/hero_augments.csv": "b10d6ae70e2e838f214cc45aebec54aaa7b095d722757cff0b56b33ca78f14ac",
+      "bands/top/hero_augments.json": "e0a5c6f3252981e33f4604098b37c469e3c540513c703df2c2b62eeb7defde59",
+      "bands/top/hero_spells.json": "684bf6e81052926b180bb71df955702123ef30787c2cac6f3a7f461943e08633",
+      "bands/top/heroes.csv": "f6a249d9a2fa9b665609f53a006037ab5bb757fed1aaeaac1b379f8a2a1145d2",
+      "bands/top/heroes.json": "333fdc4e9bcfa57bac332dd1e1c6e4373533948ce49a9dcdc18bad0f5e9ca28d",
+      "core_builds.json": "2df35d156fa9e807b850b0763e85eec50056cb155091a99a830a4290df3b98b1",
+      "equipment_heroes.json": "a9241dedf5379c25b89ffbf7511d03b1126324aef608fa4a5004347886170da8",
+      "equipment_recommendation_heroes.json": "769b93ada3516b67af76c1534b6309f91733b4f13831af42f3b196978414c614",
+      "hero_augment_items.json": "8f42c9f93bb9cb442f60bb35ebccec45b370e199d6ddc160f40d7ee8dd4ab404",
+      "hero_augments.csv": "10c295b9adcbc078cdcf2b97e8c87ce8b1e7dd2112ba5e43562c659e16529aa0",
+      "hero_augments.json": "2a94fa743cc16357f8102c96ea1bf6b533e252df3e569bbcdf82ccbb6fe60399",
+      "hero_item_holdings.json": "cfbefc6c47d29272c493321db75c1bc199dabba6fb9b808f7797a0eae9b182b9",
+      "hero_item_recommendations.json": "b05cae496fe9364fa0bdd06243581cc0c239daeaab85bfe71f7e918111dac245",
+      "hero_items.json": "b05cae496fe9364fa0bdd06243581cc0c239daeaab85bfe71f7e918111dac245",
+      "hero_items_raw.json": "0a6a6406204ad4fe5147320882e55a1f5fd08ce42bb0bbced64ab149a1493ed8",
+      "hero_spells.json": "d17207eb2918ad260ebb513f5368f88d0150491a51065336d3b0891a7dda742b",
+      "heroes.csv": "0d38556e7d8c627d6b17729fbef71deaead2a4c414d847b46a135e6849fdba7d",
+      "heroes.json": "9a10009fa20c87759c09d518c7483482bf8332ce9e78b88f6072e6fb5204da7d",
+      "item_metadata.json": "fabb404c1cf2dfffe0f61c78b98f48be1924bd1bfdabf5fb7a7d1d0dc7f93795"
+    },
+    "hero_participations": 358564640,
+    "heroes": 173,
+    "label": "16.23 版本 · 常规",
+    "license": "CC BY-NC 4.0",
+    "limitations": [
+      "统计的是部分对局，不是全服数据。",
+      "对局时长240至14400秒、截止前正常结束（GameComplete）、非私人对局；10名不同真人、无电脑、两队各5人且队内胜负一致，共5胜5负；数据不全的对局不计。",
+      "海克斯按结算六槽持有、同人同ID去重；原始胜率与持有存在相关关系，不代表因果。",
+      "各区直接合并，不加权；少于3000人次标记low_sample，保留原始计数。",
+      "全部对局按2026-11-29T15:00:00+08:00冻结评分回溯分段，不是每场对局当时的评分。",
+      "装备使用至少300秒的独立分母；结算六格同人同ID去重，保留原始升级ID。",
+      "命运之武器用首条传说装备作参考；每位英雄从达标装备中列出最多三件，显示胜率及与该英雄总体胜率之差。"
+    ],
+    "low_sample_threshold": 3000,
+    "matches": {
+      "collected": 37939162,
+      "excluded": 2082698,
+      "valid": 35856464,
+      "validity_rule": "对局时长240至14400秒、截止前正常结束（GameComplete）、非私人对局；10名不同真人、无电脑、两队各5人且队内胜负一致，共5胜5负；数据不全的对局不计"
+    },
+    "mode": "normal",
+    "mode_label": "常规",
+    "mode_rule": "常规规则。",
+    "notes": [
+      "统计 16.23 热修后的构建 16.23.840.6595，另有 35 局为旧构建 16.23.839.6851。对局北京时间 11 月 24 日 17:00 起开局，12 月 1 日 18:00 前结束。",
+      "英雄、海克斯和召唤师技能的胜率提供全体和娱乐、中分、前 5% 三档（按 11 月 29 日 15:00 的评分回溯分段）；常出装备和命运之武器只提供全体统计。",
+      "三件套优先取前 5% 玩家的路线，前 5% 没有达标路线的英雄用全体；部分英雄的路线经复核后指定。佛耶戈的三件套取自外部统计，局数为按其拿取率估算。",
+      "普通装备与三件套排除装备升级、合成、任务奖励、赠装及装甲冲击、亮出你的剑等强化的干扰。",
+      "会改变出装的英雄专属干扰另行排除（只用于三件套和命运之武器）：卢锡安的珠光护手、珠光手镯、易损、大腕；德莱文、凯特琳的珠光护手、珠光手镯；卡莎的虚幻武器、小蜜蜂！！！；提莫的虚幻武器；特朗德尔的地形专家（只用于命运之武器）；嘉文四世的坦克引擎；布兰德的冰寒；杰斯的珠光护手。",
+      "命运之武器取首件传说装备参考。从至少 1,000 局且占该流派持有者至少 2% 的装备中，每位英雄列出最多三件，显示胜率及与该英雄总体胜率之差。",
+      "海克斯稀有度与 16.23 游戏资料核对一致。"
+    ],
+    "patch": "16.23",
+    "rarity_check": {
+      "checked_ids": 237,
+      "mismatches": 0,
+      "source": "frozen16.23 game-data reference"
+    },
+    "regions": [
+      "联盟三区",
+      "联盟二区",
+      "艾欧尼亚",
+      "黑色玫瑰",
+      "联盟一区",
+      "联盟四区",
+      "联盟五区"
+    ],
+    "regions_combined": true,
+    "schema_version": 1,
+    "snapshot_at": "2026-12-01T18:00:00+08:00",
+    "window": {
+      "end_exclusive": "2026-12-01T18:00:00+08:00",
+      "periods": null,
+      "start": "2026-11-24T17:00:00.004+08:00",
+      "time_field": "北京时间，以开局及结束时间限定。"
+    }
+  },
+  "sample_hero": {
+    "key": "1",
+    "val": {
+      "games": 850258,
+      "low_sample": false,
+      "name": "安妮",
+      "pick_rate": 0.002371,
+      "rank": 68,
+      "title": "黑暗之女",
+      "win_rate": 0.499534,
+      "wins": 424733
+    }
+  },
+  "sample_hero_augment": {
+    "hero_key": "1",
+    "value_type": "dict",
+    "sub_keys_sample": [
+      "1002",
+      "1004",
+      "1011",
+      "1018",
+      "1028"
+    ],
+    "first_sub_val": {
+      "games": 8801,
+      "low_sample": false,
+      "win_rate": 0.465515,
+      "wins": 4097
+    }
+  },
+  "reconciliation": {
+    "upstream_count": 237,
+    "cdragon_count": 600,
+    "matched_count": 237,
+    "only_upstream": [],
+    "only_cdragon": [
+      {
+        "id": "1",
+        "name": "加速巫术",
+        "rarity": "kPrismatic"
+      },
+      {
+        "id": "10",
+        "name": "炮灰",
+        "rarity": "kSilver"
+      },
+      {
+        "id": "1009",
+        "name": "霸符兄弟",
+        "rarity": "kSilver"
+      },
+      {
+        "id": "102",
+        "name": "请勿追击",
+        "rarity": "kSilver"
+      },
+      {
+        "id": "1023",
+        "name": "魔鬼之舞",
+        "rarity": "kGold"
+      },
+      {
+        "id": "103",
+        "name": "面包和黄油",
+        "rarity": "kGold"
+      },
+      {
+        "id": "1032",
+        "name": "裁决使",
+        "rarity": "kGold"
+      },
+      {
+        "id": "1035",
+        "name": "感受燃烧",
+        "rarity": "kPrismatic"
+      },
+      {
+        "id": "1039",
+        "name": "冰霜 幽灵",
+        "rarity": "kSilver"
+      },
+      {
+        "id": "104",
+        "name": "仆从大师",
+        "rarity": "kGold"
+      },
+      {
+        "id": "1042",
+        "name": "恶趣味",
+        "rarity": "kSilver"
+      },
+      {
+        "id": "105",
+        "name": "家园卫士",
+        "rarity": "kSilver"
+      },
+      {
+        "id": "1050",
+        "name": "基石法师",
+        "rarity": "kGold"
+      },
+      {
+        "id": "1052",
+        "name": "闪电打击",
+        "rarity": "kGold"
+      },
+      {
+        "id": "1064",
+        "name": "坚韧",
+        "rarity": "kGold"
+      },
+      {
+        "id": "1066",
+        "name": "量子计算",
+        "rarity": "kPrismatic"
+      },
+      {
+        "id": "1069",
+        "name": "退敌力场",
+        "rarity": "kSilver"
+      },
+      {
+        "id": "107",
+        "name": "接二连三",
+        "rarity": "kGold"
+      },
+      {
+        "id": "1070",
+        "name": "无休回复",
+        "rarity": "kGold"
+      },
+      {
+        "id": "1075",
+        "name": "慢炖",
+        "rarity": "kPrismatic"
+      },
+      {
+        "id": "108",
+        "name": "自我毁灭",
+        "rarity": "kSilver"
+      },
+      {
+        "id": "1082",
+        "name": "残暴之力",
+        "rarity": "kSilver"
+      },
+      {
+        "id": "1085",
+        "name": "折磨者",
+        "rarity": "kSilver"
+      },
+      {
+        "id": "1086",
+        "name": "精准奇才",
+        "rarity": "kPrismatic"
+      },
+      {
+        "id": "109",
+        "name": "誓约者",
+        "rarity": "kGold"
+      },
+      {
+        "id": "11",
+        "name": "你摸不到",
+        "rarity": "kPrismatic"
+      },
+      {
+        "id": "110",
+        "name": "晾衣绳",
+        "rarity": "kSilver"
+      },
+      {
+        "id": "1107",
+        "name": "接二连三",
+        "rarity": "kGold"
+      },
+      {
+        "id": "1108",
+        "name": "自我毁灭",
+        "rarity": "kSilver"
+      },
+      {
+        "id": "112",
+        "name": "终极不可阻挡",
+        "rarity": "kSilver"
+      },
+      {
+        "id": "113",
+        "name": "老练狙神",
+        "rarity": "kGold"
+      },
+      {
+        "id": "115",
+        "name": "最万用的瞄准镜",
+        "rarity": "kPrismatic"
+      },
+      {
+        "id": "116",
+        "name": "闪现向前",
+        "rarity": "kGold"
+      },
+      {
+        "id": "118",
+        "name": "会心治疗",
+        "rarity": "kGold"
+      },
+      {
+        "id": "1198",
+        "name": "圣火",
+        "rarity": "kGold"
+      },
+      {
+        "id": "12",
+        "name": "王车易位",
+        "rarity": "kSilver"
+      },
+      {
+        "id": "120",
+        "name": "超越死亡的效劳",
+        "rarity": "kSilver"
+      },
+      {
+        "id": "1208",
+        "name": "轨道镭射",
+        "rarity": "kPrismatic"
+      },
+      {
+        "id": "1220",
+        "name": "连拨击锤",
+        "rarity": "kPrismatic"
+      },
+      {
+        "id": "123",
+        "name": "召唤师峡谷的轮盘",
+        "rarity": "kPrismatic"
+      },
+      {
+        "id": "125",
+        "name": "副本BOSS",
+        "rarity": "kPrismatic"
+      },
+      {
+        "id": "1250",
+        "name": "一板一眼",
+        "rarity": "kGold"
+      },
+      {
+        "id": "129",
+        "name": "神射法师",
+        "rarity": "kGold"
+      },
+      {
+        "id": "13",
+        "name": "星界躯体",
+        "rarity": "kGold"
+      },
+      {
+        "id": "1313",
+        "name": "作弊：我能回城！",
+        "rarity": "kGold"
+      },
+      {
+        "id": "1316",
+        "name": "刃下生风",
+        "rarity": "kSilver"
+      },
+      {
+        "id": "1317",
+        "name": "升级：弯刀",
+        "rarity": "kSilver"
+      },
+      {
+        "id": "1321",
+        "name": "砍伤",
+        "rarity": "kPrismatic"
+      },
+      {
+        "id": "1327",
+        "name": "坚若磐石",
+        "rarity": "kSilver"
+      },
+      {
+        "id": "133",
+        "name": "魔法飞弹",
+        "rarity": "kGold"
+      },
+      {
+        "id": "1330",
+        "name": "活力再生",
+        "rarity": "kSilver"
+      },
+      {
+        "id": "1334",
+        "name": "升级：雪球",
+        "rarity": "kGold"
+      },
+      {
+        "id": "1337",
+        "name": "尊我为王",
+        "rarity": "kPrismatic"
+      },
+      {
+        "id": "1338",
+        "name": "升级：狂妄",
+        "rarity": "kGold"
+      },
+      {
+        "id": "1339",
+        "name": "激光治疗",
+        "rarity": "kPrismatic"
+      },
+      {
+        "id": "134",
+        "name": "亮出你的剑",
+        "rarity": "kPrismatic"
+      },
+      {
+        "id": "1340",
+        "name": "升级：米凯尔的祝福",
+        "rarity": "kPrismatic"
+      },
+      {
+        "id": "1341",
+        "name": "帽上加帽",
+        "rarity": "kSilver"
+      },
+      {
+        "id": "1342",
+        "name": "雪球扭蛋机",
+        "rarity": "kGold"
+      },
+      {
+        "id": "1343",
+        "name": "王中王，靴中靴",
+        "rarity": "kPrismatic"
+      },
+      {
+        "id": "1345",
+        "name": "心灵净化",
+        "rarity": "kGold"
+      },
+      {
+        "id": "1346",
+        "name": "吸血习性",
+        "rarity": "kGold"
+      },
+      {
+        "id": "135",
+        "name": "法术苏醒",
+        "rarity": "kPrismatic"
+      },
+      {
+        "id": "1356",
+        "name": "暴击飞弹",
+        "rarity": "kGold"
+      },
+      {
+        "id": "136",
+        "name": "扇巴掌",
+        "rarity": "kSilver"
+      },
+      {
+        "id": "1372",
+        "name": "小猫咪找妈妈",
+        "rarity": "kPrismatic"
+      },
+      {
+        "id": "138",
+        "name": "渴血",
+        "rarity": "kSilver"
+      },
+      {
+        "id": "1391",
+        "name": "红包",
+        "rarity": "kGold"
+      },
+      {
+        "id": "1397",
+        "name": "地狱三头犬",
+        "rarity": "kPrismatic"
+      },
+      {
+        "id": "14",
+        "name": "专属司机",
+        "rarity": "kPrismatic"
+      },
+      {
+        "id": "1400",
+        "name": "最终都市列车",
+        "rarity": "kGold"
+      },
+      {
+        "id": "1405",
+        "name": "速度恶魔",
+        "rarity": "kSilver"
+      },
+      {
+        "id": "1406",
+        "name": "祖母的辣椒油",
+        "rarity": "kGold"
+      },
+      {
+        "id": "1409",
+        "name": "魄罗爆破手",
+        "rarity": "kGold"
+      },
+      {
+        "id": "141",
+        "name": "全心为你",
+        "rarity": "kGold"
+      },
+      {
+        "id": "1411",
+        "name": "升级：荆棘之甲",
+        "rarity": "kSilver"
+      },
+      {
+        "id": "1414",
+        "name": "卡皮巴拉空投",
+        "rarity": "kPrismatic"
+      },
+      {
+        "id": "1418",
+        "name": "砸开那颗蛋",
+        "rarity": "kSilver"
+      },
+      {
+        "id": "1424",
+        "name": "？？？",
+        "rarity": "kPrismatic"
+      },
+      {
+        "id": "149",
+        "name": "不动如山",
+        "rarity": "kGold"
+      },
+      {
+        "id": "15",
+        "name": "死亡之环",
+        "rarity": "kPrismatic"
+      },
+      {
+        "id": "150",
+        "name": "面包和果酱",
+        "rarity": "kGold"
+      },
+      {
+        "id": "151",
+        "name": "面包和奶酪",
+        "rarity": "kGold"
+      },
+      {
+        "id": "152",
+        "name": "任务：钢化你心",
+        "rarity": "kGold"
+      },
+      {
+        "id": "154",
+        "name": "任务：海牛阿福的勇士",
+        "rarity": "kGold"
+      },
+      {
+        "id": "156",
+        "name": "任务：沃格勒特的巫师帽",
+        "rarity": "kPrismatic"
+      },
+      {
+        "id": "16",
+        "name": "连招大师",
+        "rarity": "kGold"
+      },
+      {
+        "id": "165",
+        "name": "重启",
+        "rarity": "kGold"
+      },
+      {
+        "id": "166",
+        "name": "连锁闪电",
+        "rarity": "kPrismatic"
+      },
+      {
+        "id": "17",
+        "name": "职业杀手",
+        "rarity": "kSilver"
+      },
+      {
+        "id": "170",
+        "name": "万用瞄准镜",
+        "rarity": "kSilver"
+      },
+      {
+        "id": "171",
+        "name": "去质",
+        "rarity": "kSilver"
+      },
+      {
+        "id": "172",
+        "name": "镜花水月",
+        "rarity": "kSilver"
+      },
+      {
+        "id": "174",
+        "name": "镭射眼",
+        "rarity": "kPrismatic"
+      },
+      {
+        "id": "175",
+        "name": "寄生关系",
+        "rarity": "kGold"
+      },
+      {
+        "id": "176",
+        "name": "雪球大战！",
+        "rarity": "kSilver"
+      },
+      {
+        "id": "177",
+        "name": "套娃",
+        "rarity": "kPrismatic"
+      },
+      {
+        "id": "18",
+        "name": "巨像的勇气",
+        "rarity": "kPrismatic"
+      },
+      {
+        "id": "180",
+        "name": "超强大脑",
+        "rarity": "kGold"
+      },
+      {
+        "id": "181",
+        "name": "重量级打击手",
+        "rarity": "kSilver"
+      },
+      {
+        "id": "187",
+        "name": "闪光弹",
+        "rarity": "kSilver"
+      },
+      {
+        "id": "19",
+        "name": "全凭身法",
+        "rarity": "kPrismatic"
+      },
+      {
+        "id": "192",
+        "name": "任务：惩戒天使",
+        "rarity": "kGold"
+      },
+      {
+        "id": "193",
+        "name": "星原之准",
+        "rarity": "kPrismatic"
+      },
+      {
+        "id": "194",
+        "name": "精怪魔法",
+        "rarity": "kPrismatic"
+      },
+      {
+        "id": "195",
+        "name": "巨人杀手",
+        "rarity": "kPrismatic"
+      },
+      {
+        "id": "198",
+        "name": "圣火",
+        "rarity": "kGold"
+      },
+      {
+        "id": "2",
+        "name": "尖端发明家",
+        "rarity": "kGold"
+      },
+      {
+        "id": "20",
+        "name": "黎明使者的坚决",
+        "rarity": "kGold"
+      },
+      {
+        "id": "200",
+        "name": "血亲兄弟",
+        "rarity": "kGold"
+      },
+      {
+        "id": "2001",
+        "name": "当心小蛋糕！",
+        "rarity": "kPrismatic"
+      },
+      {
+        "id": "2002",
+        "name": "虚空裂隙",
+        "rarity": "kPrismatic"
+      },
+      {
+        "id": "2003",
+        "name": "魄罗之王的弹跳",
+        "rarity": "kPrismatic"
+      },
+      {
+        "id": "2006",
+        "name": "飞身踢",
+        "rarity": "kPrismatic"
+      },
+      {
+        "id": "2007",
+        "name": "你肩上的恶魔",
+        "rarity": "kPrismatic"
+      },
+      {
+        "id": "2008",
+        "name": "负重爆气",
+        "rarity": "kSilver"
+      },
+      {
+        "id": "2024",
+        "name": "由暴生急",
+        "rarity": "kSilver"
+      },
+      {
+        "id": "2031",
+        "name": "空投熊",
+        "rarity": "kPrismatic"
+      },
+      {
+        "id": "2034",
+        "name": "鲨鱼暴风",
+        "rarity": "kGold"
+      },
+      {
+        "id": "204",
+        "name": "叠角龙",
+        "rarity": "kSilver"
+      },
+      {
+        "id": "2042",
+        "name": "藏身草丛",
+        "rarity": "kGold"
+      },
+      {
+        "id": "2046",
+        "name": "魄罗蛮冲",
+        "rarity": "kPrismatic"
+      },
+      {
+        "id": "205",
+        "name": "物理转魔法",
+        "rarity": "kSilver"
+      },
+      {
+        "id": "206",
+        "name": "魔法转物理",
+        "rarity": "kSilver"
+      },
+      {
+        "id": "2063",
+        "name": "位面转移",
+        "rarity": "kPrismatic"
+      },
+      {
+        "id": "207",
+        "name": "纹丝不动",
+        "rarity": "kSilver"
+      },
+      {
+        "id": "208",
+        "name": "轨道镭射",
+        "rarity": "kPrismatic"
+      },
+      {
+        "id": "2080",
+        "name": "冰雪爆裂",
+        "rarity": "kGold"
+      },
+      {
+        "id": "2082",
+        "name": "我们的治疗",
+        "rarity": "kGold"
+      },
+      {
+        "id": "2089",
+        "name": "哎哟，我的硬币！",
+        "rarity": "kGold"
+      },
+      {
+        "id": "2095",
+        "name": "掷骰狂人",
+        "rarity": "kPrismatic"
+      },
+      {
+        "id": "2097",
+        "name": "虚空冲刺",
+        "rarity": "kGold"
+      },
+      {
+        "id": "21",
+        "name": "防御计略",
+        "rarity": "kGold"
+      },
+      {
+        "id": "2108",
+        "name": "主玩辅助",
+        "rarity": "kSilver"
+      },
+      {
+        "id": "2109",
+        "name": "复位",
+        "rarity": "kGold"
+      },
+      {
+        "id": "211",
+        "name": "杀戮时间到了",
+        "rarity": "kGold"
+      },
+      {
+        "id": "2118",
+        "name": "大招工具人",
+        "rarity": "kPrismatic"
+      },
+      {
+        "id": "2126",
+        "name": "装填",
+        "rarity": "kGold"
+      },
+      {
+        "id": "2128",
+        "name": "炽燃利息",
+        "rarity": "kGold"
+      },
+      {
+        "id": "213",
+        "name": "完全自动化",
+        "rarity": "kSilver"
+      },
+      {
+        "id": "2134",
+        "name": "电涌力场",
+        "rarity": "kPrismatic"
+      },
+      {
+        "id": "2137",
+        "name": "轻拍背部",
+        "rarity": "kGold"
+      },
+      {
+        "id": "214",
+        "name": "旋转至胜",
+        "rarity": "kSilver"
+      },
+      {
+        "id": "2148",
+        "name": "双重打击",
+        "rarity": "kSilver"
+      },
+      {
+        "id": "215",
+        "name": "黑暗赐福",
+        "rarity": "kGold"
+      },
+      {
+        "id": "216",
+        "name": "恐惧使者",
+        "rarity": "kPrismatic"
+      },
+      {
+        "id": "217",
+        "name": "死亡触摸",
+        "rarity": "kGold"
+      },
+      {
+        "id": "218",
+        "name": "亵渎者",
+        "rarity": "kSilver"
+      },
+      {
+        "id": "219",
+        "name": "末日预言者",
+        "rarity": "kPrismatic"
+      },
+      {
+        "id": "22",
+        "name": "灵巧",
+        "rarity": "kSilver"
+      },
+      {
+        "id": "220",
+        "name": "连拨击锤",
+        "rarity": "kPrismatic"
+      },
+      {
+        "id": "221",
+        "name": "引路者",
+        "rarity": "kSilver"
+      },
+      {
+        "id": "222",
+        "name": "你的劳动果实",
+        "rarity": "kSilver"
+      },
+      {
+        "id": "223",
+        "name": "召唤师革新",
+        "rarity": "kGold"
+      },
+      {
+        "id": "224",
+        "name": "棱彩蛋",
+        "rarity": "kPrismatic"
+      },
+      {
+        "id": "225",
+        "name": "双刀流",
+        "rarity": "kPrismatic"
+      },
+      {
+        "id": "226",
+        "name": "属性！",
+        "rarity": "kSilver"
+      },
+      {
+        "id": "227",
+        "name": "属性叠属性！",
+        "rarity": "kGold"
+      },
+      {
+        "id": "228",
+        "name": "属性叠属性叠属性！",
+        "rarity": "kPrismatic"
+      },
+      {
+        "id": "229",
+        "name": "火爆甩卖",
+        "rarity": "kSilver"
+      },
+      {
+        "id": "23",
+        "name": "魔鬼之舞",
+        "rarity": "kGold"
+      },
+      {
+        "id": "230",
+        "name": "弹幕天堂",
+        "rarity": "kPrismatic"
+      },
+      {
+        "id": "231",
+        "name": "光明守望者",
+        "rarity": "kGold"
+      },
+      {
+        "id": "232",
+        "name": "史莱姆时间",
+        "rarity": "kSilver"
+      },
+      {
+        "id": "233",
+        "name": "终极转盘",
+        "rarity": "kPrismatic"
+      },
+      {
+        "id": "234",
+        "name": "财运锻造器",
+        "rarity": "kPrismatic"
+      },
+      {
+        "id": "236",
+        "name": "诡术恶魔",
+        "rarity": "kGold"
+      },
+      {
+        "id": "237",
+        "name": "质变：黄金阶",
+        "rarity": "kSilver"
+      },
+      {
+        "id": "238",
+        "name": "质变：棱彩阶",
+        "rarity": "kGold"
+      },
+      {
+        "id": "239",
+        "name": "共生突变",
+        "rarity": "kGold"
+      },
+      {
+        "id": "24",
+        "name": "择日赴死",
+        "rarity": "kGold"
+      },
+      {
+        "id": "240",
+        "name": "寄生突变",
+        "rarity": "kSilver"
+      },
+      {
+        "id": "241",
+        "name": "帽子戏法",
+        "rarity": "kGold"
+      },
+      {
+        "id": "242",
+        "name": "榨汁机",
+        "rarity": "kSilver"
+      },
+      {
+        "id": "243",
+        "name": "质变：混沌",
+        "rarity": "kPrismatic"
+      },
+      {
+        "id": "25",
+        "name": "俯冲轰炸",
+        "rarity": "kSilver"
+      },
+      {
+        "id": "250",
+        "name": "一板一眼",
+        "rarity": "kGold"
+      },
+      {
+        "id": "251",
+        "name": "疼痛钝感",
+        "rarity": "kSilver"
+      },
+      {
+        "id": "26",
+        "name": "唯快不破",
+        "rarity": "kSilver"
+      },
+      {
+        "id": "27",
+        "name": "大地苏醒",
+        "rarity": "kPrismatic"
+      },
+      {
+        "id": "28",
+        "name": "侵蚀",
+        "rarity": "kSilver"
+      },
+      {
+        "id": "29",
+        "name": "虚幻武器",
+        "rarity": "kGold"
+      },
+      {
+        "id": "3",
+        "name": "虚无强化符文",
+        "rarity": "kSilver"
+      },
+      {
+        "id": "30",
+        "name": "尤里卡",
+        "rarity": "kPrismatic"
+      },
+      {
+        "id": "301",
+        "name": "神圣干预",
+        "rarity": "kGold"
+      },
+      {
+        "id": "302",
+        "name": "献祭：换取白银阶",
+        "rarity": "kSilver"
+      },
+      {
+        "id": "303",
+        "name": "献祭：换取黄金阶",
+        "rarity": "kGold"
+      },
+      {
+        "id": "304",
+        "name": "献祭：换取棱彩阶",
+        "rarity": "kPrismatic"
+      },
+      {
+        "id": "305",
+        "name": "练腿日",
+        "rarity": "kSilver"
+      },
+      {
+        "id": "306",
+        "name": "招架",
+        "rarity": "kSilver"
+      },
+      {
+        "id": "307",
+        "name": "昏睡吹箭",
+        "rarity": "kGold"
+      },
+      {
+        "id": "308",
+        "name": "火狐",
+        "rarity": "kSilver"
+      },
+      {
+        "id": "309",
+        "name": "还有我的斧头！",
+        "rarity": "kGold"
+      },
+      {
+        "id": "31",
+        "name": "活力焕发",
+        "rarity": "kSilver"
+      },
+      {
+        "id": "310",
+        "name": "小丑学院",
+        "rarity": "kPrismatic"
+      },
+      {
+        "id": "311",
+        "name": "溢流",
+        "rarity": "kGold"
+      },
+      {
+        "id": "312",
+        "name": "我们马上就回来",
+        "rarity": "kGold"
+      },
+      {
+        "id": "313",
+        "name": "坦克引擎",
+        "rarity": "kGold"
+      },
+      {
+        "id": "314",
+        "name": "解脱者",
+        "rarity": "kGold"
+      },
+      {
+        "id": "315",
+        "name": "盈能施法者",
+        "rarity": "kGold"
+      },
+      {
+        "id": "316",
+        "name": "烈性毒液",
+        "rarity": "kSilver"
+      },
+      {
+        "id": "317",
+        "name": "潘朵拉的盒子",
+        "rarity": "kPrismatic"
+      },
+      {
+        "id": "3176",
+        "name": "   ",
+        "rarity": "kGold"
+      },
+      {
+        "id": "318",
+        "name": "任务：疯狂帽子人",
+        "rarity": "kGold"
+      },
+      {
+        "id": "319",
+        "name": "任务：三圣宝",
+        "rarity": "kGold"
+      },
+      {
+        "id": "32",
+        "name": "裁决使",
+        "rarity": "kSilver"
+      },
+      {
+        "id": "320",
+        "name": "精算风险",
+        "rarity": "kSilver"
+      },
+      {
+        "id": "321",
+        "name": "保镖",
+        "rarity": "kGold"
+      },
+      {
+        "id": "322",
+        "name": "强化之能量",
+        "rarity": "kSilver"
+      },
+      {
+        "id": "323",
+        "name": "地狱三头犬",
+        "rarity": "kPrismatic"
+      },
+      {
+        "id": "324",
+        "name": "勇中最勇",
+        "rarity": "kSilver"
+      },
+      {
+        "id": "326",
+        "name": "灵之灌注",
+        "rarity": "kSilver"
+      },
+      {
+        "id": "327",
+        "name": "不灭守护",
+        "rarity": "kGold"
+      },
+      {
+        "id": "328",
+        "name": "恶火束链",
+        "rarity": "kPrismatic"
+      },
+      {
+        "id": "329",
+        "name": "死灵法师",
+        "rarity": "kPrismatic"
+      },
+      {
+        "id": "33",
+        "name": "弹簧飞爪",
+        "rarity": "kGold"
+      },
+      {
+        "id": "330",
+        "name": "剥夺",
+        "rarity": "kSilver"
+      },
+      {
+        "id": "331",
+        "name": "多功能工具",
+        "rarity": "kGold"
+      },
+      {
+        "id": "332",
+        "name": "鲜血法师",
+        "rarity": "kPrismatic"
+      },
+      {
+        "id": "333",
+        "name": "任务：熔铸之神的仪式",
+        "rarity": "kPrismatic"
+      },
+      {
+        "id": "334",
+        "name": "幻像",
+        "rarity": "kPrismatic"
+      },
+      {
+        "id": "335",
+        "name": "避难所",
+        "rarity": "kSilver"
+      },
+      {
+        "id": "336",
+        "name": "瞄准脑袋",
+        "rarity": "kGold"
+      },
+      {
+        "id": "338",
+        "name": "蜂巢思维",
+        "rarity": "kPrismatic"
+      },
+      {
+        "id": "34",
+        "name": "堕落圣盾",
+        "rarity": "kSilver"
+      },
+      {
+        "id": "340",
+        "name": "获得一个棱彩阶属性锻造器",
+        "rarity": "kEventChoice"
+      },
+      {
+        "id": "341",
+        "name": "获得一个强化符文栏位",
+        "rarity": "kEventChoice"
+      },
+      {
+        "id": "342",
+        "name": "等级类强化符文",
+        "rarity": "kEventChoice"
+      },
+      {
+        "id": "343",
+        "name": "正义之怒",
+        "rarity": "kPrismatic"
+      },
+      {
+        "id": "344",
+        "name": "能量充沛",
+        "rarity": "kSilver"
+      },
+      {
+        "id": "345",
+        "name": "魔法少女",
+        "rarity": "kPrismatic"
+      },
+      {
+        "id": "346",
+        "name": "面包三明治",
+        "rarity": "kPrismatic"
+      },
+      {
+        "id": "347",
+        "name": "炼金科技纯化器",
+        "rarity": "kEventChoice"
+      },
+      {
+        "id": "348",
+        "name": "夺命剃刀",
+        "rarity": "kEventChoice"
+      },
+      {
+        "id": "349",
+        "name": "去质器",
+        "rarity": "kEventChoice"
+      },
+      {
+        "id": "35",
+        "name": "感受燃烧",
+        "rarity": "kPrismatic"
+      },
+      {
+        "id": "350",
+        "name": "附魔药瓶",
+        "rarity": "kEventChoice"
+      },
+      {
+        "id": "351",
+        "name": "冰霜之锤",
+        "rarity": "kEventChoice"
+      },
+      {
+        "id": "354",
+        "name": "监视残存物",
+        "rarity": "kEventChoice"
+      },
+      {
+        "id": "355",
+        "name": "获得属性锻造器",
+        "rarity": "kEventChoice"
+      },
+      {
+        "id": "356",
+        "name": "银汤匙",
+        "rarity": "kSilver"
+      },
+      {
+        "id": "357",
+        "name": "双管齐下",
+        "rarity": "kGold"
+      },
+      {
+        "id": "358",
+        "name": "狼灵狂热",
+        "rarity": "kEventChoice"
+      },
+      {
+        "id": "359",
+        "name": "羊灵生息",
+        "rarity": "kEventChoice"
+      },
+      {
+        "id": "36",
+        "name": "火上浇油",
+        "rarity": "kGold"
+      },
+      {
+        "id": "361",
+        "name": "与【恶魔】结盟",
+        "rarity": "kEventChoice"
+      },
+      {
+        "id": "362",
+        "name": "与【猎人】结盟",
+        "rarity": "kEventChoice"
+      },
+      {
+        "id": "364",
+        "name": "替换强化符文",
+        "rarity": "kEventChoice"
+      },
+      {
+        "id": "365",
+        "name": "戒绝财富",
+        "rarity": "kEventChoice"
+      },
+      {
+        "id": "366",
+        "name": "戒绝权力",
+        "rarity": "kEventChoice"
+      },
+      {
+        "id": "367",
+        "name": "戒绝风险",
+        "rarity": "kEventChoice"
+      },
+      {
+        "id": "368",
+        "name": "渴望财富",
+        "rarity": "kEventChoice"
+      },
+      {
+        "id": "369",
+        "name": "渴望权力",
+        "rarity": "kEventChoice"
+      },
+      {
+        "id": "37",
+        "name": "急救用具",
+        "rarity": "kSilver"
+      },
+      {
+        "id": "370",
+        "name": "渴望风险",
+        "rarity": "kEventChoice"
+      },
+      {
+        "id": "371",
+        "name": "强求财富",
+        "rarity": "kEventChoice"
+      },
+      {
+        "id": "372",
+        "name": "强求权力",
+        "rarity": "kEventChoice"
+      },
+      {
+        "id": "373",
+        "name": "强求风险",
+        "rarity": "kEventChoice"
+      },
+      {
+        "id": "374",
+        "name": "米饭和鸡肉",
+        "rarity": "kGold"
+      },
+      {
+        "id": "375",
+        "name": "米饭和鱼肉",
+        "rarity": "kGold"
+      },
+      {
+        "id": "376",
+        "name": "米饭和猪肉",
+        "rarity": "kGold"
+      },
+      {
+        "id": "377",
+        "name": "炒饭组合",
+        "rarity": "kPrismatic"
+      },
+      {
+        "id": "378",
+        "name": "质变：白银阶",
+        "rarity": "kPrismatic"
+      },
+      {
+        "id": "379",
+        "name": "野火",
+        "rarity": "kPrismatic"
+      },
+      {
+        "id": "38",
+        "name": "有始有终",
+        "rarity": "kGold"
+      },
+      {
+        "id": "380",
+        "name": "仁慈",
+        "rarity": "kGold"
+      },
+      {
+        "id": "381",
+        "name": "拾荒者",
+        "rarity": "kGold"
+      },
+      {
+        "id": "383",
+        "name": "恶魔之握",
+        "rarity": "kGold"
+      },
+      {
+        "id": "384",
+        "name": "法术工艺",
+        "rarity": "kPrismatic"
+      },
+      {
+        "id": "387",
+        "name": "大龙能量",
+        "rarity": "kGold"
+      },
+      {
+        "id": "388",
+        "name": "炫彩跃动",
+        "rarity": "kGold"
+      },
+      {
+        "id": "389",
+        "name": "变废为宝",
+        "rarity": "kSilver"
+      },
+      {
+        "id": "39",
+        "name": "冰霜 幽灵",
+        "rarity": "kSilver"
+      },
+      {
+        "id": "390",
+        "name": "不稳定突变",
+        "rarity": "kGold"
+      },
+      {
+        "id": "391",
+        "name": "白手起家",
+        "rarity": "kSilver"
+      },
+      {
+        "id": "392",
+        "name": "诈骗者之球",
+        "rarity": "kEventChoice"
+      },
+      {
+        "id": "393",
+        "name": "艾卡西亚的陷落",
+        "rarity": "kPrismatic"
+      },
+      {
+        "id": "394",
+        "name": "变废为宝",
+        "rarity": "kSilver"
+      },
+      {
+        "id": "396",
+        "name": "死亡交易者",
+        "rarity": "kPrismatic"
+      },
+      {
+        "id": "397",
+        "name": "他们心里有只狗",
+        "rarity": "kPrismatic"
+      },
+      {
+        "id": "4",
+        "name": "回归基本功",
+        "rarity": "kPrismatic"
+      },
+      {
+        "id": "40",
+        "name": "冰封地基",
+        "rarity": "kSilver"
+      },
+      {
+        "id": "404",
+        "name": "404 强化符文未找到",
+        "rarity": "kSilver"
+      },
+      {
+        "id": "405",
+        "name": "强化符文405",
+        "rarity": "kPrismatic"
+      },
+      {
+        "id": "41",
+        "name": "歌利亚巨人",
+        "rarity": "kPrismatic"
+      },
+      {
+        "id": "42",
+        "name": "恶趣味",
+        "rarity": "kSilver"
+      },
+      {
+        "id": "43",
+        "name": "位移魔术",
+        "rarity": "kSilver"
+      },
+      {
+        "id": "44",
+        "name": "冰寒",
+        "rarity": "kSilver"
+      },
+      {
+        "id": "45",
+        "name": "炼狱导管",
+        "rarity": "kPrismatic"
+      },
+      {
+        "id": "46",
+        "name": "炼狱龙魂",
+        "rarity": "kSilver"
+      },
+      {
+        "id": "47",
+        "name": "关键暴击",
+        "rarity": "kGold"
+      },
+      {
+        "id": "48",
+        "name": "珠光护手",
+        "rarity": "kPrismatic"
+      },
+      {
+        "id": "49",
+        "name": "果汁盒",
+        "rarity": "kSilver"
+      },
+      {
+        "id": "5",
+        "name": "号令之旗",
+        "rarity": "kGold"
+      },
+      {
+        "id": "50",
+        "name": "基石法师",
+        "rarity": "kGold"
+      },
+      {
+        "id": "51",
+        "name": "点亮他们！",
+        "rarity": "kSilver"
+      },
+      {
+        "id": "52",
+        "name": "闪电打击",
+        "rarity": "kGold"
+      },
+      {
+        "id": "53",
+        "name": "科学狂人",
+        "rarity": "kPrismatic"
+      },
+      {
+        "id": "54",
+        "name": "物法皆修",
+        "rarity": "kPrismatic"
+      },
+      {
+        "id": "55",
+        "name": "午夜快递",
+        "rarity": "kSilver"
+      },
+      {
+        "id": "56",
+        "name": "由心及物",
+        "rarity": "kSilver"
+      },
+      {
+        "id": "57",
+        "name": "山脉龙魂",
+        "rarity": "kSilver"
+      },
+      {
+        "id": "58",
+        "name": "秘术冲拳",
+        "rarity": "kPrismatic"
+      },
+      {
+        "id": "59",
+        "name": "神话化身",
+        "rarity": "kGold"
+      },
+      {
+        "id": "6",
+        "name": "利刃华尔兹",
+        "rarity": "kPrismatic"
+      },
+      {
+        "id": "60",
+        "name": "海洋龙魂",
+        "rarity": "kSilver"
+      },
+      {
+        "id": "61",
+        "name": "回力OK镖",
+        "rarity": "kGold"
+      },
+      {
+        "id": "62",
+        "name": "全能龙魂",
+        "rarity": "kPrismatic"
+      },
+      {
+        "id": "63",
+        "name": "狂徒豪气",
+        "rarity": "kGold"
+      },
+      {
+        "id": "64",
+        "name": "坚韧",
+        "rarity": "kGold"
+      },
+      {
+        "id": "65",
+        "name": "超凡邪恶",
+        "rarity": "kGold"
+      },
+      {
+        "id": "66",
+        "name": "量子计算",
+        "rarity": "kPrismatic"
+      },
+      {
+        "id": "67",
+        "name": "古式佳酿",
+        "rarity": "kGold"
+      },
+      {
+        "id": "68",
+        "name": "循环往复",
+        "rarity": "kGold"
+      },
+      {
+        "id": "69",
+        "name": "退敌力场",
+        "rarity": "kSilver"
+      },
+      {
+        "id": "7",
+        "name": "大力",
+        "rarity": "kSilver"
+      },
+      {
+        "id": "70",
+        "name": "无休回复",
+        "rarity": "kGold"
+      },
+      {
+        "id": "7001",
+        "name": "升级：兹若特传送门",
+        "rarity": "kSilver"
+      },
+      {
+        "id": "7002",
+        "name": "黑切联盟",
+        "rarity": "kGold"
+      },
+      {
+        "id": "7003",
+        "name": "或杀或死",
+        "rarity": "kPrismatic"
+      },
+      {
+        "id": "7004",
+        "name": "一饮而尽",
+        "rarity": "kSilver"
+      },
+      {
+        "id": "7005",
+        "name": "欲速则不达",
+        "rarity": "kPrismatic"
+      },
+      {
+        "id": "7006",
+        "name": "又快又狠",
+        "rarity": "kSilver"
+      },
+      {
+        "id": "7007",
+        "name": "升级：冥火之拥",
+        "rarity": "kGold"
+      },
+      {
+        "id": "7008",
+        "name": "多兰的最铁粉丝",
+        "rarity": "kPrismatic"
+      },
+      {
+        "id": "7009",
+        "name": "升级：激发之匣",
+        "rarity": "kGold"
+      },
+      {
+        "id": "7010",
+        "name": "时光发条：心之钢",
+        "rarity": "kGold"
+      },
+      {
+        "id": "7011",
+        "name": "真正的永恒",
+        "rarity": "kPrismatic"
+      },
+      {
+        "id": "7012",
+        "name": "海克斯核心",
+        "rarity": "kPrismatic"
+      },
+      {
+        "id": "7013",
+        "name": "主玩打野之精魄",
+        "rarity": "kGold"
+      },
+      {
+        "id": "7014",
+        "name": "拱火诱饵",
+        "rarity": "kSilver"
+      },
+      {
+        "id": "7015",
+        "name": "召唤师的游猎",
+        "rarity": "kSilver"
+      },
+      {
+        "id": "71",
+        "name": "更万用的瞄准镜",
+        "rarity": "kGold"
+      },
+      {
+        "id": "72",
+        "name": "炽烈黎明",
+        "rarity": "kGold"
+      },
+      {
+        "id": "73",
+        "name": "暗影疾奔",
+        "rarity": "kSilver"
+      },
+      {
+        "id": "74",
+        "name": "缩小射线",
+        "rarity": "kGold"
+      },
+      {
+        "id": "75",
+        "name": "慢炖",
+        "rarity": "kPrismatic"
+      },
+      {
+        "id": "76",
+        "name": "天音爆",
+        "rarity": "kSilver"
+      },
+      {
+        "id": "77",
+        "name": "灵魂虹吸",
+        "rarity": "kGold"
+      },
+      {
+        "id": "78",
+        "name": "灵魂连接",
+        "rarity": "kPrismatic"
+      },
+      {
+        "id": "79",
+        "name": "战争交响乐",
+        "rarity": "kPrismatic"
+      },
+      {
+        "id": "8",
+        "name": "雪橇战术",
+        "rarity": "kSilver"
+      },
+      {
+        "id": "80",
+        "name": "会心防守",
+        "rarity": "kSilver"
+      },
+      {
+        "id": "81",
+        "name": "踢踏舞",
+        "rarity": "kPrismatic"
+      },
+      {
+        "id": "82",
+        "name": "残暴之力",
+        "rarity": "kSilver"
+      },
+      {
+        "id": "83",
+        "name": "窃贼手套",
+        "rarity": "kPrismatic"
+      },
+      {
+        "id": "84",
+        "name": "穿针引线",
+        "rarity": "kGold"
+      },
+      {
+        "id": "85",
+        "name": "折磨之叉",
+        "rarity": "kSilver"
+      },
+      {
+        "id": "86",
+        "name": "精准奇才",
+        "rarity": "kPrismatic"
+      },
+      {
+        "id": "87",
+        "name": "台风",
+        "rarity": "kSilver"
+      },
+      {
+        "id": "88",
+        "name": "终极刷新",
+        "rarity": "kPrismatic"
+      },
+      {
+        "id": "89",
+        "name": "遁入暗影",
+        "rarity": "kGold"
+      },
+      {
+        "id": "9",
+        "name": "霸符兄弟",
+        "rarity": "kSilver"
+      },
+      {
+        "id": "90",
+        "name": "复仇",
+        "rarity": "kGold"
+      },
+      {
+        "id": "91",
+        "name": "良性循环",
+        "rarity": "kSilver"
+      },
+      {
+        "id": "92",
+        "name": "易损",
+        "rarity": "kGold"
+      },
+      {
+        "id": "93",
+        "name": "热身动作",
+        "rarity": "kSilver"
+      },
+      {
+        "id": "94",
+        "name": "自愿牺牲",
+        "rarity": "kGold"
+      },
+      {
+        "id": "95",
+        "name": "风语者的祝福",
+        "rarity": "kPrismatic"
+      },
+      {
+        "id": "96",
+        "name": "时光之智慧",
+        "rarity": "kPrismatic"
+      },
+      {
+        "id": "97",
+        "name": "巫师式思考",
+        "rarity": "kSilver"
+      },
+      {
+        "id": "98",
+        "name": "急急小子",
+        "rarity": "kGold"
+      },
+      {
+        "id": "99",
+        "name": "中娅显灵",
+        "rarity": "kPrismatic"
+      }
+    ]
+  }
+}

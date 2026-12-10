@@ -1,0 +1,18 @@
+# Large upstream caches & build outputs
+data-pipeline/cache/
+client/node_modules/
+client/out/
+client/dist/
+ocr-worker/.venv/
+**/__pycache__/
+*.pyc
+*.pyo
+*.bak
+logs/
+*.tsbuildinfo
+.DS_Store
+Thumbs.db
+
+# Local internal reverse-engineering / competitor notes (kept locally only)
+docs/REF-HexBox-20261209.md
+docs/REVIEW-HexBox-full-20261210.md

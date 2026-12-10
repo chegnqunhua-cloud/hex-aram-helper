@@ -1,0 +1,8 @@
+numpy>=1.26,<3
+pillow>=10.0
+onnxruntime>=1.19
+rapidocr>=3.0
+rapidfuzz>=3.9
+pypinyin>=0.51
+mss>=9.0
+windows-capture>=2.0

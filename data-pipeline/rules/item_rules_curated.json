@@ -1,0 +1,30 @@
+{
+  "_comment": "人工策展的装备规则覆盖层。只放机器判不出来的条目；能由 DDragon 属性/名称推导的一律交给 build_item_rules.py。改动本文件必须同步提升 rules_version。",
+  "rules_version": "16.23.1",
+  "reviewed_patch": "16.23",
+  "reviewed_at": "2026-12-10",
+  "school_overrides": {
+    "3115": "ap",
+    "3302": "neutral",
+    "2510": "neutral",
+    "3078": "ad",
+    "3100": "ap",
+    "6617": "support",
+    "6616": "support",
+    "3504": "support",
+    "3222": "support",
+    "3107": "support",
+    "4005": "support",
+    "2065": "support"
+  },
+  "augment_target_alias": {
+    "中娅": "3157",
+    "献祭": "223069"
+  },
+  "grants_extra": {},
+  "support_only_extra": [],
+  "notes": {
+    "school": "ad/ap 由 DDragon 提供的内置属性判定，不看标签（标签缺失严重，例如灭世者的死亡之帽没有标签）；support 由 ManaRegen+低法强判定。",
+    "augment_target_alias": "「升级：中娅」在装备表里叫「中娅沙漏」，「升级：献祭」授予的是 22xxxx 虚空献祭，纯名称匹配会落空或命中老版 id，故人工补。"
+  }
+}

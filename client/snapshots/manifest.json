@@ -1,0 +1,28 @@
+{
+  "schema_version": 1,
+  "min_client_version": "0.1.0",
+  "latest_client_version": "0.1.0",
+  "default_patch": "16.23",
+  "aliases": {
+    "file": "aliases.json",
+    "sha256": "c6263f38387a7f7b94053547f801b947e6c2bd69a8aa2f62b74f4374e18316fa",
+    "bytes": 5497
+  },
+  "patches": {
+    "16.23": {
+      "bundle": "bundle_16.23.json",
+      "sha256": "cb694b6ec2454f597c516884ebf3b4ebb9dd19ba55ab3f0640acba080dc31cc3",
+      "bytes": 865457,
+      "bands": "bands_16.23.json",
+      "bands_sha256": "6147e2ae8e75958bd79eb2741744609289f88542e9b3ecc2eeb03a07ce27724f",
+      "bands_bytes": 1361152
+    }
+  },
+  "item_rules": {
+    "file": "item_rules.json",
+    "sha256": "f00ce8c24bba168ff74d60322673d95f9797fd56539e87bad0e41387ab1e214c",
+    "bytes": 8964,
+    "rules_version": "16.23.1",
+    "patch": "16.23"
+  }
+}

@@ -1,0 +1,108 @@
+{
+  "version": "16.23.1",
+  "versions_top5": [
+    "16.23.1",
+    "16.22.1",
+    "16.21.1",
+    "16.20.1",
+    "16.19.1"
+  ],
+  "champion_count": 173,
+  "item_count": 863,
+  "sample_champion": {
+    "version": "16.23.1",
+    "id": "Aatrox",
+    "key": "266",
+    "name": "暗裔剑魔",
+    "title": "亚托克斯",
+    "blurb": "亚托克斯和他的同胞曾是为恕瑞玛对抗虚空的守护者一族。曾经满载荣誉的他们，却成了符文之地上更大的威胁，最后被人类设下的圈套所击败。在被囚禁数个世纪后，亚托克斯率先找到了重获自由的方法：他的精魂被封印在了那把神奇武器之中，而那些妄图挥舞它的愚昧之徒都会被他腐蚀、侵占。如今，他凭借偷来的身躯，以一种近似他曾经形态的凶残外表行走于符文之地，寻求着一次毁天灭地、迟来许久的复仇。",
+    "info": {
+      "attack": 8,
+      "defense": 4,
+      "magic": 3,
+      "difficulty": 4
+    },
+    "image": {
+      "full": "Aatrox.png",
+      "sprite": "champion0.png",
+      "group": "champion",
+      "x": 0,
+      "y": 0,
+      "w": 48,
+      "h": 48
+    },
+    "tags": [
+      "Fighter"
+    ],
+    "partype": "鲜血魔井",
+    "stats": {
+      "hp": 650,
+      "hpperlevel": 114,
+      "mp": 0,
+      "mpperlevel": 0,
+      "movespeed": 345,
+      "armor": 38,
+      "armorperlevel": 4.8,
+      "spellblock": 32,
+      "spellblockperlevel": 2.05,
+      "attackrange": 175,
+      "hpregen": 3,
+      "hpregenperlevel": 0.5,
+      "mpregen": 0,
+      "mpregenperlevel": 0,
+      "crit": 0,
+      "critperlevel": 0,
+      "attackdamage": 60,
+      "attackdamageperlevel": 0,
+      "attackspeedperlevel": 2.5,
+      "attackspeed": 0.651
+    }
+  },
+  "sample_item": {
+    "id": "1001",
+    "name": "鞋子",
+    "description": "<mainText><stats><attention>25</attention>移动速度</stats><br><br></mainText>",
+    "colloq": ";suduzhixue;sdzx;Boots",
+    "plaintext": "略微提升移动速度",
+    "into": [
+      "3005",
+      "3047",
+      "3008",
+      "3006",
+      "3009",
+      "3010",
+      "3020",
+      "3111",
+      "3117",
+      "3158"
+    ],
+    "image": {
+      "full": "1001.png",
+      "sprite": "item0.png",
+      "group": "item",
+      "x": 0,
+      "y": 0,
+      "w": 48,
+      "h": 48
+    },
+    "gold": {
+      "base": 300,
+      "purchasable": true,
+      "total": 300,
+      "sell": 210
+    },
+    "tags": [
+      "Boots"
+    ],
+    "maps": {
+      "11": true,
+      "12": true,
+      "22": false,
+      "30": false,
+      "453": true
+    },
+    "stats": {
+      "FlatMovementSpeedMod": 25
+    }
+  }
+}
